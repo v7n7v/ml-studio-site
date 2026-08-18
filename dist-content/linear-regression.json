@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "uuid": "ce18311c-21a0-4add-a98d-c263df315459",
+    "slug": "linear-regression",
+    "title": "Linear Regression",
+    "concepts": [
+      "linear-regression"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "practices": [
+      "numpy-arrays"
+    ],
+    "confusable_with": [],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 18
+  },
+  "explainerHtml": "<p>Linear regression draws one straight line through a cloud of points so you can\nread off a sensible guess for inputs you have not seen. Given home sizes and\nsale prices, the fitted line turns a floor area into a concrete price estimate.</p>\n<p>A straight line is two numbers. The <strong>slope</strong> is how much the prediction rises\nwhen the input grows by one unit — here, thousands of dollars per extra square\nmetre. The <strong>intercept</strong> is the line&#39;s value at input zero — the &quot;price&quot; of a\n0 m² home, which is why an intercept often means nothing on its own: its job is\nto anchor the line, not to be read literally.</p>\n<p>Which line is best? For each point, measure its <strong>residual</strong>: the actual value\nminus what the line predicts — the miss for that one point. Points above the\nline have positive residuals; points below, negative. Averaging raw residuals\nis useless because the signs cancel, so square each residual first, then\naverage. That number is the <strong>mean squared error (MSE)</strong>: how badly the line\nmisses across the whole dataset, with big misses costing far more than small\nones because of the squaring.</p>\n<p>&quot;Least squares&quot; fitting means exactly what it says: of all the straight lines\nyou could draw, take the one whose MSE is smallest. No searching is involved —\nthe best slope and intercept have a direct formula, and <code>np.polyfit(x, y, 1)</code>\ncomputes them. The <code>1</code> asks for a degree-1 polynomial, which is a straight\nline.</p>\n<p>One habit worth building now: after a fit, look at the residuals, not just the\nline. If the leftovers show a pattern — a curve, a fan — a straight line was\nthe wrong shape for this data.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not a survey of\n# real sales. 28 homes: floor area in square metres, price in thousands of\n# dollars.\nsize = np.array([ 49,  54,  55,  73,  82,  83,  88,  92,  95,  96,\n                 118, 121, 121, 127, 129, 135, 144, 146, 146, 170,\n                 172, 173, 177, 185, 189, 192, 203, 204])\nprice = np.array([185.8, 202.4, 165.5, 236.7, 247.6, 254.2, 311.9,\n                  277.2, 303.5, 328.0, 348.9, 367.9, 373.2, 387.4,\n                  361.5, 408.1, 461.8, 397.2, 454.9, 498.4, 485.2,\n                  551.2, 531.6, 505.0, 545.7, 565.4, 575.1, 598.6])\n\n# Least squares fit. Degree 1 = a straight line: price ≈ m * size + b.\nm, b = np.polyfit(size, price, 1)\nprint(\"slope:\", round(m, 3))      # thousand dollars per extra square metre\nprint(\"intercept:\", round(b, 1))  # the line's value at size 0\n\n# How badly does the line miss? Square each miss, then average.\npredicted = m * size + b\nresiduals = price - predicted\nmse = np.mean(residuals ** 2)\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([size, price]).tolist(),\n    \"lines\": [{\"m\": float(m), \"b\": float(b), \"label\": \"fit\"}],\n    \"xlabel\": \"size (m²)\",\n    \"ylabel\": \"price ($k)\",\n})\nprint(\"MSE:\", round(mse, 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "MSE: 0.0",
+      "MSE: 19.9",
+      "MSE: 397.0"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The fit and the residuals are done — the last step is missing. Compute the\n  <strong>mean squared error</strong> of the fit and store it in a variable named <code>mse</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic-but-realistic homes as the example above.\nsize = np.array([ 49,  54,  55,  73,  82,  83,  88,  92,  95,  96,\n                 118, 121, 121, 127, 129, 135, 144, 146, 146, 170,\n                 172, 173, 177, 185, 189, 192, 203, 204])\nprice = np.array([185.8, 202.4, 165.5, 236.7, 247.6, 254.2, 311.9,\n                  277.2, 303.5, 328.0, 348.9, 367.9, 373.2, 387.4,\n                  361.5, 408.1, 461.8, 397.2, 454.9, 498.4, 485.2,\n                  551.2, 531.6, 505.0, 545.7, 565.4, 575.1, 598.6])\n\nm, b = np.polyfit(size, price, 1)\npredicted = m * size + b\nresiduals = price - predicted\n\n# Last step: compute the mean squared error of the fit.\n# mse = ...",
+      "testsSource": "def test_mse_defined():\n    assert \"mse\" in globals(), \"define a variable named mse\"\n\ndef test_mse_value():\n    assert np.ndim(mse) == 0, (\n        \"mse should be a single number — square the residuals, then average \"\n        \"with np.mean\"\n    )\n    assert abs(float(mse) - 397.016) < 0.5, (\n        \"mse should be the mean of the squared residuals; \"\n        \"got \" + repr(round(float(mse), 2))\n    )",
+      "hints": [
+        "A residual is one point's miss, and you already have all 28 of them in `residuals`. MSE squares each one, then takes the mean.",
+        "Square with `** 2`, average with `np.mean(...)` — it is one line."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic-but-realistic homes as the example above.\nsize = np.array([ 49,  54,  55,  73,  82,  83,  88,  92,  95,  96,\n                 118, 121, 121, 127, 129, 135, 144, 146, 146, 170,\n                 172, 173, 177, 185, 189, 192, 203, 204])\nprice = np.array([185.8, 202.4, 165.5, 236.7, 247.6, 254.2, 311.9,\n                  277.2, 303.5, 328.0, 348.9, 367.9, 373.2, 387.4,\n                  361.5, 408.1, 461.8, 397.2, 454.9, 498.4, 485.2,\n                  551.2, 531.6, 505.0, 545.7, 565.4, 575.1, 598.6])\n\nm, b = np.polyfit(size, price, 1)\npredicted = m * size + b\nresiduals = price - predicted\n\n# Last step: compute the mean squared error of the fit.\nmse = np.mean(residuals ** 2)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: fit a straight line to the four\n  homes, predict the price of a 100 m² home, and print the prediction rounded\n  to one decimal. Two of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_fitted_slope():\n    assert abs(m - 2.3055) < 0.01, (\n        \"m should be the slope of price fitted against size; got \" + repr(round(float(m), 4))\n    )\n\ndef test_prediction():\n    assert abs(predicted_price - 310.382) < 0.1, (\n        \"predicted_price should be the fitted line evaluated at size 100; \"\n        \"got \" + repr(round(float(predicted_price), 2))\n    )",
+      "hints": [
+        "Data first, then the fit, then the prediction — nothing can use `m` and `b` before `np.polyfit` creates them.",
+        "`np.polyfit` takes inputs first, outputs second: `(size, price, 1)`. A prediction is slope times input plus intercept."
+      ],
+      "solution": "import numpy as np\nsize = np.array([60.0, 85.0, 110.0, 140.0])\nprice = np.array([220.0, 275.0, 330.0, 405.0])\nm, b = np.polyfit(size, price, 1)\npredicted_price = m * 100.0 + b\nprint(\"predicted:\", round(predicted_price, 1))",
+      "parsonsLines": [
+        "import numpy as np",
+        "size = np.array([60.0, 85.0, 110.0, 140.0])",
+        "price = np.array([220.0, 275.0, 330.0, 405.0])",
+        "m, b = np.polyfit(size, price, 1)",
+        "predicted_price = m * 100.0 + b",
+        "print(\"predicted:\", round(predicted_price, 1))"
+      ],
+      "parsonsDistractors": [
+        "m, b = np.polyfit(price, size, 1)",
+        "predicted_price = b * 100.0 + m"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script fits a line correctly, but one line is wrong — find it and fix\n  it. When fixed, it prints the fitted line&#39;s prediction for a 125 m² home.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([52., 70., 91., 104., 118., 133., 151., 166., 180., 198.])\nprice = np.array([196.1, 232.5, 291.9, 316.2, 355.4, 388.7,\n                  435.0, 468.3, 504.6, 549.8])\n\nm, b = np.polyfit(size, price, 1)\n\nnew_size = 125.0\npredicted_price = m * new_size + m\nprint(\"predicted:\", round(predicted_price, 1))",
+      "testsSource": "def test_fit_unchanged():\n    assert abs(m - 2.4324) < 0.01 and abs(b - 66.633) < 0.5, (\n        \"keep the fit itself unchanged — the bug is not in np.polyfit\"\n    )\n\ndef test_prediction_on_the_line():\n    assert abs(predicted_price - 370.688) < 0.5, (\n        \"predicted_price should be the fitted line evaluated at new_size; \"\n        \"got \" + repr(round(float(predicted_price), 2))\n    )",
+      "hints": [
+        "The fit itself is fine. Print `m` and `b`, then compare them against what the prediction line actually uses.",
+        "A line is `m * x + b`. Look closely at what is added after `m * new_size`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([52., 70., 91., 104., 118., 133., 151., 166., 180., 198.])\nprice = np.array([196.1, 232.5, 291.9, 316.2, 355.4, 388.7,\n                  435.0, 468.3, 504.6, 549.8])\n\nm, b = np.polyfit(size, price, 1)\n\nnew_size = 125.0\npredicted_price = m * new_size + b\nprint(\"predicted:\", round(predicted_price, 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>predict_price(size)</code> that reproduces this table (sizes in\n  m², prices in thousands of dollars) — and behaves consistently between and\n  beyond its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">size</th>\n<th align=\"right\">predict_price(size)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">80</td>\n<td align=\"right\">258.8</td>\n</tr>\n<tr>\n<td align=\"right\">100</td>\n<td align=\"right\">312.2</td>\n</tr>\n<tr>\n<td align=\"right\">150</td>\n<td align=\"right\">445.8</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\ndef predict_price(size):\n    ...",
+      "testsSource": "def test_size_80():\n    assert abs(predict_price(80.0) - 258.8) < 1.0, (\n        \"predict_price(80.0) should be close to 258.8; \"\n        \"got \" + repr(round(float(predict_price(80.0)), 2))\n    )\n\ndef test_size_100():\n    assert abs(predict_price(100.0) - 312.2) < 1.0, (\n        \"predict_price(100.0) should be close to 312.2; \"\n        \"got \" + repr(round(float(predict_price(100.0)), 2))\n    )\n\ndef test_size_150():\n    assert abs(predict_price(150.0) - 445.8) < 1.0, (\n        \"predict_price(150.0) should be close to 445.8; \"\n        \"got \" + repr(round(float(predict_price(150.0)), 2))\n    )\n\ndef test_between_rows():\n    assert abs(predict_price(120.0) - 365.7) < 2.0, (\n        \"sizes between the rows should fall on the same straight line; \"\n        \"got \" + repr(round(float(predict_price(120.0)), 2))\n    )",
+      "hints": [
+        "The three rows lie on one straight line, and three points on a line are enough to recover it. You know a NumPy function that finds a slope and intercept from arrays of x and y.",
+        "Fit the table itself: `np.polyfit` on the three sizes and three prices, degree 1 — then return `m * size + b`."
+      ],
+      "solution": "import numpy as np\n\n# The table's rows lie on one straight line — recover it from the table.\nsizes = np.array([80.0, 100.0, 150.0])\nprices = np.array([258.8, 312.2, 445.8])\nm, b = np.polyfit(sizes, prices, 1)\n\ndef predict_price(size):\n    return m * size + b"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "In a size → price fit, what does the slope tell you, in practical terms?",
+      "answer": "How much the predicted price changes for each extra unit of input — here, thousands of dollars per additional square metre."
+    },
+    {
+      "prompt": "What is a residual?",
+      "answer": "One point's miss: the actual value minus the line's prediction for it. Positive above the line, negative below."
+    },
+    {
+      "prompt": "Why does MSE square the residuals instead of just averaging them?",
+      "answer": "Raw residuals cancel — positives and negatives average toward zero even for a bad line. Squaring makes every miss count, and makes large misses count much more."
+    },
+    {
+      "prompt": "In np.polyfit(size, price, 1) — what is each argument, and what is the classic mistake?",
+      "answer": "Inputs first, outputs second, degree last (1 means a straight line). The classic mistake is swapping the first two: polyfit(price, size, 1) fits size as a function of price and gives a completely different slope."
+    },
+    {
+      "prompt": "Can MSE ever be negative? When is it exactly zero?",
+      "answer": "Never negative — it is a mean of squares. It is exactly zero only when the line passes through every point."
+    },
+    {
+      "prompt": "The intercept of a size → price fit is the predicted price of a 0 m² home. Should you read it that way?",
+      "answer": "No. It is just where the line crosses zero input, usually far outside the data."
+    }
+  ],
+  "approachesHtml": "<p><code>np.polyfit(x, y, 1)</code> is a convenience wrapper. The same least-squares fit, one\nlevel down, uses <code>np.linalg.lstsq</code> on a design matrix — worth knowing because\nit extends to more than one input column:</p>\n<pre><code class=\"language-python\">import numpy as np\nA = np.column_stack([size, np.ones_like(size, dtype=float)])  # columns: m, b\n(m, b), *_ = np.linalg.lstsq(A, price, rcond=None)\nprint(round(float(m), 3), round(float(b), 1))\n</code></pre>\n<p>Each row of <code>A</code> states <code>price ≈ m·size + b·1</code>; <code>lstsq</code> solves for the pair\nwith the least mean squared error — the same numbers <code>polyfit</code> returns.</p>\n"
+}

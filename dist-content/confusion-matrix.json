@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "uuid": "e358797a-b1aa-4363-ac0c-59fca8efa12e",
+    "slug": "confusion-matrix",
+    "title": "Confusion Matrix",
+    "concepts": [
+      "confusion-matrix"
+    ],
+    "prerequisites": [
+      "classification-accuracy"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "classification-accuracy"
+    ],
+    "confusable_with": [],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 14
+  },
+  "explainerHtml": "<p>A camera inspector calls every part coming off the line <strong>defective</strong> or\n<strong>OK</strong>. Accuracy — right calls out of all calls — says how often it is right,\nnever <em>how</em> it is wrong. Passing a cracked part and flagging a good one are\nboth errors, and they cost different money.</p>\n<p>A <strong>confusion matrix</strong> is the full ledger. Sort every prediction by two\nquestions — what was true, and what did the model say — and you get four\ncells:</p>\n<ul>\n<li><strong>True positive (TP)</strong>: truly defective, flagged. A catch.</li>\n<li><strong>False positive (FP)</strong>: actually OK, still flagged. A false alarm — a good\npart re-inspected for nothing.</li>\n<li><strong>False negative (FN)</strong>: truly defective, passed. A miss — a bad part ships.</li>\n<li><strong>True negative (TN)</strong>: actually OK, passed. Correctly cleared.</li>\n</ul>\n<p><strong>Positive</strong> means the class you are hunting — here, defective — not good\nnews. Read the pair back to front: a false <em>positive</em> is an alarm that was\nfalse; a false <em>negative</em> is an all-clear that was false.</p>\n<p>Every part lands in exactly one cell, so the four counts sum to the batch\nsize — a free sanity check. Accuracy is TP + TN out of everything: it merges\nthe two error cells, which is precisely what it hides.</p>\n<p>Counting a cell is one line of NumPy. A comparison like <code>y_true == 1</code> marks\nthe parts where a condition holds, <code>&amp;</code> keeps the parts where both of its\nsides hold, and <code>np.sum</code> counts the marks — so\n<code>np.sum((y_true == 1) &amp; (y_pred == 0))</code> counts the missed defects.</p>\n<p>Read the finished matrix one row at a time: each row is a truth, split by\nwhat the model said about it. Every classification metric from here on is\narithmetic on these four counts.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not a real\n# production line. A camera inspector on a 40-part batch: 1 = defective,\n# 0 = OK. A human auditor re-checked every part, so y_true is the truth.\n# 12 parts are truly defective; the camera flags 11.\ny_true = np.array([1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0,\n                   0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0])\ny_pred = np.array([1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,\n                   0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0])\n\n# Every part lands in exactly one of four cells: truth x prediction.\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective, flagged — caught\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK, flagged — false alarm\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective, passed — missed\ntn = np.sum((y_true == 0) & (y_pred == 0))   # OK, passed — correctly cleared\n\nprint(\"parts inspected:\", int(tp + fp + fn + tn))\nprint()\nprint(f\"{'':14}{'flagged':>9}{'passed':>9}\")\nprint(f\"{'defective':14}{int(tp):>9}{int(fn):>9}\")\nprint(f\"{'OK':14}{int(fp):>9}{int(tn):>9}\")\nprint()\nprint(\"TP:\", int(tp), \"FP:\", int(fp), \"FN:\", int(fn), \"TN:\", int(tn))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "The comment says 12 parts are truly defective and the camera flags 11. What will the last line print?",
+    "choices": [
+      "TP: 8 FP: 4 FN: 3 TN: 25",
+      "TP: 8 FP: 3 FN: 4 TN: 25",
+      "TP: 25 FP: 3 FN: 4 TN: 8"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>A fresh 20-part batch, and the counting has started — <code>tp</code> is done. Count\n  the other three cells: <code>fp</code> (false alarms), <code>fn</code> (missed defects) and <code>tn</code>\n  (correctly cleared parts).</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — a fresh 20-part batch, same inspector.\ny_true = np.array([1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0])\ny_pred = np.array([1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective, flagged\n\n# Count the other three cells the same way.\n# fp = ...   actually OK, but flagged\n# fn = ...   truly defective, but passed\n# tn = ...   actually OK, and passed",
+      "testsSource": "def test_cells_defined():\n    assert \"fp\" in globals(), \"define a variable named fp — the false-alarm count\"\n    assert \"fn\" in globals(), \"define a variable named fn — the missed-defect count\"\n    assert \"tn\" in globals(), \"define a variable named tn — the correctly-cleared count\"\n\ndef test_fp_false_alarms():\n    assert \"fp\" in globals(), \"define a variable named fp — the false-alarm count\"\n    assert int(fp) == 2, (\n        \"fp should count parts that are actually OK (y_true == 0) but flagged \"\n        \"(y_pred == 1); got \" + repr(int(fp))\n    )\n\ndef test_fn_missed():\n    assert \"fn\" in globals(), \"define a variable named fn — the missed-defect count\"\n    assert int(fn) == 3, (\n        \"fn should count parts that are truly defective (y_true == 1) but \"\n        \"passed (y_pred == 0); got \" + repr(int(fn))\n    )\n\ndef test_tn_cleared():\n    assert \"tn\" in globals(), \"define a variable named tn — the correctly-cleared count\"\n    assert int(tn) == 10, (\n        \"tn should count parts that are OK (y_true == 0) and passed \"\n        \"(y_pred == 0); got \" + repr(int(tn))\n    )\n\ndef test_cells_cover_batch():\n    assert \"fp\" in globals() and \"fn\" in globals() and \"tn\" in globals(), (\n        \"define fp, fn and tn\"\n    )\n    assert int(tp + fp + fn + tn) == 20, (\n        \"the four cells must cover all 20 parts exactly once; yours sum to \"\n        + repr(int(tp + fp + fn + tn))\n    )",
+      "hints": [
+        "Each cell has the same shape as the `tp` line: two comparisons joined with `&`, then `np.sum` to count. Only the 0s and 1s change.",
+        "`fp` pairs `y_true == 0` with `y_pred == 1`; `fn` is the reverse pair; `tn` pairs the two zeros."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — a fresh 20-part batch, same inspector.\ny_true = np.array([1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0])\ny_pred = np.array([1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective, flagged\n\n# Count the other three cells the same way.\nfp = np.sum((y_true == 0) & (y_pred == 1))   # actually OK, but flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # truly defective, but passed\ntn = np.sum((y_true == 0) & (y_pred == 0))   # actually OK, and passed"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that counts how many defective parts the\n  camera caught (<code>tp</code>) and how many it missed (<code>fn</code>), then prints both. Two\n  of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_counts_defined():\n    assert \"tp\" in globals(), \"define tp — the caught-defect count\"\n    assert \"fn\" in globals(), \"define fn — the missed-defect count\"\n\ndef test_tp_caught():\n    assert \"tp\" in globals(), \"define tp — the caught-defect count\"\n    assert int(tp) == 2, (\n        \"tp must check BOTH arrays: truly defective (y_true == 1) AND flagged \"\n        \"(y_pred == 1) — not just count the flags; got \" + repr(int(tp))\n    )\n\ndef test_fn_missed():\n    assert \"fn\" in globals(), \"define fn — the missed-defect count\"\n    assert int(fn) == 1, (\n        \"fn should count truly defective parts (y_true == 1) that the camera \"\n        \"passed (y_pred == 0); got \" + repr(int(fn))\n    )",
+      "hints": [
+        "Arrays first, then the two counts, then the print — nothing can count before `y_true` and `y_pred` exist.",
+        "A cell always tests both arrays. One offered line counts every flag as a catch; another counts false alarms as misses."
+      ],
+      "solution": "import numpy as np\ny_true = np.array([1, 0, 0, 1, 0, 1, 0, 0])\ny_pred = np.array([1, 1, 1, 0, 0, 1, 0, 0])\ntp = np.sum((y_true == 1) & (y_pred == 1))\nfn = np.sum((y_true == 1) & (y_pred == 0))\nprint(\"caught:\", int(tp), \"missed:\", int(fn))",
+      "parsonsLines": [
+        "import numpy as np",
+        "y_true = np.array([1, 0, 0, 1, 0, 1, 0, 0])",
+        "y_pred = np.array([1, 1, 1, 0, 0, 1, 0, 0])",
+        "tp = np.sum((y_true == 1) & (y_pred == 1))",
+        "fn = np.sum((y_true == 1) & (y_pred == 0))",
+        "print(\"caught:\", int(tp), \"missed:\", int(fn))"
+      ],
+      "parsonsDistractors": [
+        "tp = np.sum(y_pred == 1)",
+        "fn = np.sum((y_true == 0) & (y_pred == 1))"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This report for a 12-part batch runs without error, but one of the four\n  counting lines is wrong — the printed counts do not cover all 12 parts.\n  Find the single wrong line and fix it.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — a 12-part batch, same inspector.\ny_true = np.array([0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1])\ny_pred = np.array([0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective, flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK, flagged\nfn = np.sum((y_true == 0) & (y_pred == 1))   # defective, passed\ntn = np.sum((y_true == 0) & (y_pred == 0))   # OK, passed\n\nprint(\"caught:\", int(tp), \"false alarms:\", int(fp),\n      \"missed:\", int(fn), \"cleared:\", int(tn))",
+      "testsSource": "def test_tp_unchanged():\n    assert int(tp) == 3, (\n        \"the tp line was already correct — put it back: defective \"\n        \"(y_true == 1) and flagged (y_pred == 1); got \" + repr(int(tp))\n    )\n\ndef test_fp_unchanged():\n    assert int(fp) == 1, (\n        \"the fp line was already correct — put it back; the bug is in another \"\n        \"line; got \" + repr(int(fp))\n    )\n\ndef test_tn_unchanged():\n    assert int(tn) == 6, (\n        \"the tn line was already correct — put it back; the bug is in another \"\n        \"line; got \" + repr(int(tn))\n    )\n\ndef test_fn_fixed():\n    assert int(fn) == 2, (\n        \"fn should count truly defective parts (y_true == 1) that were passed \"\n        \"(y_pred == 0); got \" + repr(int(fn))\n    )",
+      "hints": [
+        "Add the four printed counts: every part must be counted exactly once, so they should sum to 12. Which cell went missing, and which pair got counted twice?",
+        "Compare each comment with its code. The line commented \"defective, passed\" should test `y_true == 1` and `y_pred == 0`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — a 12-part batch, same inspector.\ny_true = np.array([0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1])\ny_pred = np.array([0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective, flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK, flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective, passed\ntn = np.sum((y_true == 0) & (y_pred == 0))   # OK, passed\n\nprint(\"caught:\", int(tp), \"false alarms:\", int(fp),\n      \"missed:\", int(fn), \"cleared:\", int(tn))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>count_cell(y_true, y_pred, actual, predicted)</code> that\n  counts how many parts have that truth and that prediction — and behaves\n  consistently for any cell, not just the rows shown. For the batch in the\n  starting code it must reproduce this table:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">actual</th>\n<th align=\"right\">predicted</th>\n<th align=\"right\">count_cell(y_true, y_pred, actual, predicted)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">1</td>\n<td align=\"right\">1</td>\n<td align=\"right\">6</td>\n</tr>\n<tr>\n<td align=\"right\">0</td>\n<td align=\"right\">1</td>\n<td align=\"right\">4</td>\n</tr>\n<tr>\n<td align=\"right\">1</td>\n<td align=\"right\">0</td>\n<td align=\"right\">3</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — a 24-part batch, same inspector.\ny_true = np.array([0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0,\n                   0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0])\ny_pred = np.array([0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1,\n                   0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0])\n\ndef count_cell(y_true, y_pred, actual, predicted):\n    ...",
+      "testsSource": "def test_returns_a_count():\n    assert count_cell(y_true, y_pred, 1, 1) is not None, (\n        \"count_cell returned None — add a return statement that returns the count\"\n    )\n\ndef test_caught_cell():\n    assert int(count_cell(y_true, y_pred, 1, 1)) == 6, (\n        \"count_cell(y_true, y_pred, 1, 1) should count parts that are truly \"\n        \"defective AND flagged; got \" + repr(int(count_cell(y_true, y_pred, 1, 1)))\n    )\n\ndef test_false_alarm_cell():\n    assert int(count_cell(y_true, y_pred, 0, 1)) == 4, (\n        \"count_cell(y_true, y_pred, 0, 1) should count parts that are \"\n        \"actually OK but flagged; got \" + repr(int(count_cell(y_true, y_pred, 0, 1)))\n    )\n\ndef test_missed_cell():\n    assert int(count_cell(y_true, y_pred, 1, 0)) == 3, (\n        \"count_cell(y_true, y_pred, 1, 0) should count parts that are truly \"\n        \"defective but passed; got \" + repr(int(count_cell(y_true, y_pred, 1, 0)))\n    )\n\ndef test_cell_beyond_the_table():\n    assert int(count_cell(y_true, y_pred, 0, 0)) == 11, (\n        \"the cleared cell (0, 0) is not a table row, but the same rule \"\n        \"applies to it; got \" + repr(int(count_cell(y_true, y_pred, 0, 0)))\n    )",
+      "hints": [
+        "One cell means \"the truth is this AND the prediction is that\". You wrote four of these with hardcoded 0s and 1s earlier — this function takes them as arguments instead.",
+        "Compare `y_true == actual` and `y_pred == predicted`, join with `&`, count with `np.sum`, and return the result."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — a 24-part batch, same inspector.\ny_true = np.array([0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0,\n                   0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0])\ny_pred = np.array([0, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1,\n                   0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0])\n\ndef count_cell(y_true, y_pred, actual, predicted):\n    return int(np.sum((y_true == actual) & (y_pred == predicted)))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "A part is actually OK, but the camera flags it as defective. Which cell is that, and what does it cost here?",
+      "answer": "A false positive — a false alarm. Cost: a good part pulled aside and re-inspected for nothing."
+    },
+    {
+      "prompt": "A part is truly defective, but the camera passes it. Which cell, and why is it usually the expensive one in this scenario?",
+      "answer": "A false negative — a miss. The defective part ships to a customer."
+    },
+    {
+      "prompt": "In the phrase false positive, what exactly was false?",
+      "answer": "The alarm. The model said positive — defective — and that call was wrong; the part was fine."
+    },
+    {
+      "prompt": "Why do the four cells always sum to the number of parts inspected?",
+      "answer": "Every part has exactly one truth and exactly one prediction, so it lands in exactly one cell."
+    },
+    {
+      "prompt": "Accuracy is TP + TN out of all parts. What does the matrix show that accuracy hides?",
+      "answer": "Which kind of error you make. Accuracy lumps false alarms and missed defects into one wrong pile, and those two mistakes cost differently."
+    },
+    {
+      "prompt": "In NumPy, how do you count the parts that are truly defective AND flagged?",
+      "answer": "np.sum((y_true == 1) & (y_pred == 1)) — the comparisons mark the parts, & keeps those where both hold, np.sum counts the marks."
+    }
+  ],
+  "approachesHtml": "<p>When you meet <code>sklearn.metrics.confusion_matrix</code> later, mind the seating: its\nrows are truth and its columns are prediction, but classes are ordered\n<code>[0, 1]</code> — so <code>[0][0]</code> is TN and <code>[1][1]</code> is TP, while this page drew the\ndefective row first. Same four numbers, different corners. The same layout in\nplain NumPy, using this page&#39;s example counts:</p>\n<pre><code class=\"language-python\">matrix = np.array([[tn, fp],\n                   [fn, tp]])   # row 0 = actually OK, row 1 = actually defective\nprint(matrix)\n</code></pre>\n<p>This prints <code>[[25  3]</code> / <code> [ 4  8]]</code> for the example batch. Whenever you hand\na confusion matrix to someone, print the labels with it — a bare 2x2 of\nintegers is an invitation to read it transposed.</p>\n"
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://v7n7v.github.io/ml-studio-site/numpy-arrays/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/linear-regression/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/mean-squared-error/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/mean-absolute-error/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/r-squared/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/gradient-descent/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/feature-scaling/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/one-hot-encoding/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/train-test-split/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/overfitting/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/bias-variance/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/cross-validation/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/data-leakage/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/regularization/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/logistic-regression/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/classification-accuracy/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/confusion-matrix/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/precision-recall/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/f1-score/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/classification-threshold/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/roc-auc/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/class-imbalance/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/k-nearest-neighbors/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/k-means/</loc></url>
+  <url><loc>https://v7n7v.github.io/ml-studio-site/decision-trees/</loc></url>
+</urlset>

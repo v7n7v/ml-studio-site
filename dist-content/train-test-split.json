@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "ef5a2bf1-ab4a-4c73-b874-4630065defa3",
+    "slug": "train-test-split",
+    "title": "Train/Test Split",
+    "concepts": [
+      "train-test-split"
+    ],
+    "prerequisites": [
+      "linear-regression"
+    ],
+    "practices": [
+      "linear-regression"
+    ],
+    "confusable_with": [
+      "cross-validation"
+    ],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 15
+  },
+  "explainerHtml": "<p>A fitted line gets to grade its own homework when you score it on the rows it\nwas fitted to. Train/test split keeps the grade honest: shuffle the rows, hide\nsome, fit on the rest, and score on the hidden ones.</p>\n<p>The mechanics are three moves. First, a <strong>permutation</strong> — a shuffled ordering\nof the row numbers — so nothing about the file&#39;s original order (data often\narrives sorted by size, date or price) decides who lands where. Second, the\nsplit: the first slice of shuffled rows is the <strong>training set</strong> — the rows the\nfit is allowed to see; the rest is the <strong>test set</strong> — rows locked away until\nscoring time. Third, one fit on the training rows, then the same line&#39;s mean\nsquared error (average squared miss) on each set.</p>\n<p>The <strong>train score</strong> answers &quot;how closely did the line bend to the data it\nsaw?&quot; The <strong>test score</strong> answers the question you actually care about: &quot;how\nfar off will this line be on a home it has never seen?&quot; The gap between them\nis the price of memorization — here 190.6 against 267.6. A small gap says the\nline learned shape, not noise.</p>\n<p>Seeding the shuffle — <code>np.random.default_rng(7)</code> — makes the &quot;random&quot; order\nidentical on every run, so a split can be reproduced and argued about.</p>\n<p>Two habits. Never fit anything on test rows. And do not keep re-checking the\ntest score while tweaking — every peek makes it less unseen. When one split\nfeels too lucky or unlucky, the fix is cross-validation — repeating the split\nso every row takes a turn being hidden. That is a later page, not this one.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline for this lesson — not a\n# survey of real sales. 24 homes: floor area in square metres, price in\n# thousands of dollars.\nsize = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,\n                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])\nprice = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,\n                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,\n                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])\n\n# A seeded shuffle: the same \"random\" order every run, so the split is\n# reproducible. order holds the row numbers 0-23, shuffled.\norder = np.random.default_rng(7).permutation(size.size)\ntrain = order[:18]      # first 18 shuffled rows -> the fit may see these\ntest = order[18:]       # last 6 shuffled rows   -> hidden until scoring\n\n# Fit ONLY on the training rows.\nm, b = np.polyfit(size[train], price[train], 1)\nprint(\"slope:\", round(m, 3), \"| intercept:\", round(b, 1))\n\n# Score the same line on both sets: mean squared error = average squared miss.\ntrain_mse = np.mean((price[train] - (m * size[train] + b)) ** 2)\ntest_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([size, price]).tolist(),\n    \"lines\": [{\"m\": float(m), \"b\": float(b), \"label\": \"fit (train rows only)\"}],\n    \"xlabel\": \"size (m²)\",\n    \"ylabel\": \"price ($k)\",\n})\nprint(\"train MSE:\", round(train_mse, 1))\nprint(\"test MSE:\", round(test_mse, 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "test MSE: 190.6",
+      "test MSE: 267.6",
+      "test MSE: 0.0"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The shuffle, the split and the fit are done. The last step is missing:\n  score the fitted line on the six held-out rows and store the result in a\n  variable named <code>test_mse</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,\n                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])\nprice = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,\n                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,\n                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])\n\norder = np.random.default_rng(7).permutation(size.size)\ntrain = order[:18]\ntest = order[18:]\n\nm, b = np.polyfit(size[train], price[train], 1)\n\n# Last step: the line's mean squared error on the held-out rows.\n# test_mse = ...",
+      "testsSource": "def test_test_mse_defined():\n    assert \"test_mse\" in globals(), \"define a variable named test_mse\"\n\ndef test_test_mse_value():\n    assert \"test_mse\" in globals(), \"define a variable named test_mse\"\n    assert abs(test_mse - 267.57) < 0.5, (\n        \"test_mse should be the average squared miss on the six held-out \"\n        \"rows: price[test] vs m * size[test] + b; \"\n        \"got \" + repr(round(float(test_mse), 2))\n    )",
+      "hints": [
+        "The training score would be `np.mean((price[train] - (m * size[train] + b)) ** 2)`. The test score is the same formula on the other slice of rows.",
+        "Index with `test` everywhere: `price[test]` against the line evaluated at `size[test]`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,\n                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])\nprice = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,\n                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,\n                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])\n\norder = np.random.default_rng(7).permutation(size.size)\ntrain = order[:18]\ntest = order[18:]\n\nm, b = np.polyfit(size[train], price[train], 1)\n\n# Last step: the line's mean squared error on the held-out rows.\ntest_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: shuffle the six homes with a seeded\n  permutation, split four rows for training and two for testing, fit a line on\n  the training rows only, and print the test-set mean squared error rounded to\n  one decimal. Two of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_fit_uses_train_rows_only():\n    assert \"m\" in globals(), (\n        \"fit a line with np.polyfit on the TRAIN rows, creating m and b\"\n    )\n    assert abs(m - 2.6824) < 0.05, (\n        \"m should come from fitting ONLY the four training rows \"\n        \"(size[train], price[train]); got \" + repr(round(float(m), 4))\n    )\n\ndef test_test_mse_value():\n    assert \"test_mse\" in globals(), (\n        \"compute test_mse - the mean squared miss on the two held-out rows\"\n    )\n    assert abs(test_mse - 204.89) < 1.0, (\n        \"test_mse should score the fitted line on the two test rows only; \"\n        \"got \" + repr(round(float(test_mse), 2))\n    )",
+      "hints": [
+        "Data first, then the shuffled order, then the split, then the fit, then the score — nothing can use `train` before the permutation exists.",
+        "The fit must see only `size[train]` and `price[train]`. A line that fits ALL six rows has already peeked at its own exam."
+      ],
+      "solution": "import numpy as np\nsize = np.array([88.0, 104.0, 121.0, 143.0, 156.0, 178.0])\nprice = np.array([297.0, 357.4, 408.5, 462.6, 501.1, 556.8])\norder = np.random.default_rng(3).permutation(size.size)\ntrain, test = order[:4], order[4:]\nm, b = np.polyfit(size[train], price[train], 1)\ntest_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)\nprint(\"test MSE:\", round(test_mse, 1))",
+      "parsonsLines": [
+        "import numpy as np",
+        "size = np.array([88.0, 104.0, 121.0, 143.0, 156.0, 178.0])",
+        "price = np.array([297.0, 357.4, 408.5, 462.6, 501.1, 556.8])",
+        "order = np.random.default_rng(3).permutation(size.size)",
+        "train, test = order[:4], order[4:]",
+        "m, b = np.polyfit(size[train], price[train], 1)",
+        "test_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)",
+        "print(\"test MSE:\", round(test_mse, 1))"
+      ],
+      "parsonsDistractors": [
+        "m, b = np.polyfit(size, price, 1)",
+        "order = np.arange(size.size)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script splits correctly and fits correctly, but one line is wrong —\n  find it and fix it. When fixed, it prints an honest train score and an\n  honest test score, and they differ.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline for this exercise.\nsize = np.array([55., 68., 84., 97., 110., 126., 139., 155., 170., 188.])\nprice = np.array([210.0, 242.0, 294.5, 323.2, 350.6, 404.5,\n                  450.9, 489.9, 510.6, 552.4])\n\norder = np.random.default_rng(9).permutation(size.size)\ntrain, test = order[:7], order[7:]\n\nm, b = np.polyfit(size[train], price[train], 1)\n\ntrain_mse = np.mean((price[train] - (m * size[train] + b)) ** 2)\ntest_mse = np.mean((price[train] - (m * size[train] + b)) ** 2)\nprint(\"train MSE:\", round(train_mse, 1))\nprint(\"test MSE:\", round(test_mse, 1))",
+      "testsSource": "def test_split_and_fit_unchanged():\n    assert abs(m - 2.5452) < 0.01 and abs(b - 83.596) < 0.5, (\n        \"the split and the fit are correct as written - the bug is not on \"\n        \"those lines\"\n    )\n\ndef test_train_mse_unchanged():\n    assert abs(train_mse - 72.81) < 0.5, (\n        \"train_mse was already right - the bug is in how test_mse is \"\n        \"computed; got \" + repr(round(float(train_mse), 2))\n    )\n\ndef test_test_mse_scores_held_out_rows():\n    assert abs(test_mse - 189.24) < 0.5, (\n        \"test_mse must score the line on the three HELD-OUT rows: \"\n        \"price[test] vs m * size[test] + b, not the training rows; \"\n        \"got \" + repr(round(float(test_mse), 2))\n    )",
+      "hints": [
+        "The two printed numbers come out identical. On real data, a line's error on rows it saw and rows it did not see should not match to the last digit.",
+        "Read the `test_mse` line index by index: which rows is it actually scoring?"
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline for this exercise.\nsize = np.array([55., 68., 84., 97., 110., 126., 139., 155., 170., 188.])\nprice = np.array([210.0, 242.0, 294.5, 323.2, 350.6, 404.5,\n                  450.9, 489.9, 510.6, 552.4])\n\norder = np.random.default_rng(9).permutation(size.size)\ntrain, test = order[:7], order[7:]\n\nm, b = np.polyfit(size[train], price[train], 1)\n\ntrain_mse = np.mean((price[train] - (m * size[train] + b)) ** 2)\ntest_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)\nprint(\"train MSE:\", round(train_mse, 1))\nprint(\"test MSE:\", round(test_mse, 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>mse_for(n_train)</code> that reproduces this table. It splits\n  the 24 shuffled homes at position <code>n_train</code> — the first <code>n_train</code> shuffled\n  rows train a line, the rest are held out — and returns the line&#39;s mean\n  squared error on the held-out rows. It must behave consistently for split\n  points between the rows too:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">n_train</th>\n<th align=\"right\">mse_for(n_train)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">12</td>\n<td align=\"right\">280.42</td>\n</tr>\n<tr>\n<td align=\"right\">16</td>\n<td align=\"right\">260.74</td>\n</tr>\n<tr>\n<td align=\"right\">20</td>\n<td align=\"right\">264.57</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,\n                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])\nprice = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,\n                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,\n                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])\n\n# The same seeded shuffle as the example: identical row order every run.\norder = np.random.default_rng(7).permutation(size.size)\n\ndef mse_for(n_train):\n    ...",
+      "testsSource": "def test_mse_for_defined():\n    assert \"mse_for\" in globals(), \"define a function named mse_for\"\n\ndef test_mse_for_returns():\n    assert \"mse_for\" in globals(), \"define a function named mse_for\"\n    r = mse_for(16)\n    assert r is not None, (\n        \"mse_for must return the held-out rows' mean squared error - \"\n        \"add a return statement\"\n    )\n\ndef test_n_train_12():\n    r = mse_for(12)\n    assert r is not None, (\n        \"mse_for must return the held-out rows' mean squared error - \"\n        \"add a return statement\"\n    )\n    assert abs(r - 280.42) < 1.0, (\n        \"mse_for(12) should train on the first 12 shuffled rows and score \"\n        \"the other 12; got \" + repr(round(float(r), 2))\n    )\n\ndef test_n_train_16():\n    r = mse_for(16)\n    assert abs(r - 260.74) < 1.0, (\n        \"mse_for(16) should train on the first 16 shuffled rows and score \"\n        \"the other 8; got \" + repr(round(float(r), 2))\n    )\n\ndef test_n_train_20():\n    r = mse_for(20)\n    assert abs(r - 264.57) < 1.0, (\n        \"mse_for(20) should train on the first 20 shuffled rows and score \"\n        \"the other 4; got \" + repr(round(float(r), 2))\n    )\n\ndef test_between_rows():\n    r = mse_for(18)\n    assert r is not None, (\n        \"mse_for must return the held-out rows' mean squared error - \"\n        \"add a return statement\"\n    )\n    assert abs(r - 267.57) < 1.0, (\n        \"split points between the table rows must run the same \"\n        \"split-fit-score procedure, not a lookup of the table; \"\n        \"got \" + repr(round(float(r), 2))\n    )",
+      "hints": [
+        "Inside the function: `train = order[:n_train]`, `test = order[n_train:]` — the shuffled order is already there, reuse it.",
+        "Fit with `np.polyfit(size[train], price[train], 1)`, then return `np.mean((price[test] - (m * size[test] + b)) ** 2)`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,\n                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])\nprice = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,\n                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,\n                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])\n\n# The same seeded shuffle as the example: identical row order every run.\norder = np.random.default_rng(7).permutation(size.size)\n\ndef mse_for(n_train):\n    train = order[:n_train]\n    test = order[n_train:]\n    m, b = np.polyfit(size[train], price[train], 1)\n    return np.mean((price[test] - (m * size[test] + b)) ** 2)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why hold rows back at all, instead of scoring the line on all the data it was fitted to?",
+      "answer": "Scoring on fitted rows lets the line grade its own homework - it has already bent toward those exact points, including their noise. Only rows the fit never saw estimate how it will do on new data."
+    },
+    {
+      "prompt": "Why shuffle before splitting, rather than just taking the first rows as the training set?",
+      "answer": "Files often arrive ordered - by size, date or price - so the first rows are not a fair sample. An unshuffled split can train on only small homes and test on only large ones."
+    },
+    {
+      "prompt": "What does seeding the shuffle - np.random.default_rng(7) - buy you?",
+      "answer": "The same shuffled order on every run. The split becomes reproducible, so a result can be re-run, checked and argued about."
+    },
+    {
+      "prompt": "Your line's test MSE is much worse than its train MSE. What is that gap telling you?",
+      "answer": "The line partly memorized the training rows - their noise included. The test score is the honest estimate of performance on unseen data; the gap is the price of memorization."
+    },
+    {
+      "prompt": "You tweak your model repeatedly, re-checking the test score after each tweak. What goes wrong?",
+      "answer": "Every peek uses the test set to steer the fit, so it slowly stops being unseen data. The test score drifts from honest estimate toward another training score."
+    },
+    {
+      "prompt": "How does a single train/test split differ from cross-validation?",
+      "answer": "A split hides one batch of rows once, so the score depends on which rows happened to land in it. Cross-validation repeats the split so every row takes a turn being hidden, then averages the scores."
+    }
+  ],
+  "approachesHtml": "<p><code>order[:18]</code> / <code>order[18:]</code> is the whole trick — a split is just indexing into\na shuffled list of row numbers. The same shape works with a boolean mask:</p>\n<pre><code class=\"language-python\">import numpy as np\nrng = np.random.default_rng(7)\nmask = np.zeros(24, dtype=bool)\nmask[rng.permutation(24)[:18]] = True   # True = training row\n# size[mask] / price[mask] train; size[~mask] / price[~mask] test\nprint(int(mask.sum()), &quot;train rows,&quot;, int((~mask).sum()), &quot;test rows&quot;)\n</code></pre>\n<p>Libraries offer <code>train_test_split(...)</code> helpers that do exactly this indexing,\nwith the same two decisions hiding inside: how many rows to hold out, and the\nseed that makes the shuffle reproducible.</p>\n"
+}

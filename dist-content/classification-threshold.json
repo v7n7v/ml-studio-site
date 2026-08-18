@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "uuid": "0bfaa0ff-f25d-4e76-b7cd-b22e1ead2013",
+    "slug": "classification-threshold",
+    "title": "Classification Threshold",
+    "concepts": [
+      "classification-threshold"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "precision-recall"
+    ],
+    "confusable_with": [],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 15
+  },
+  "explainerHtml": "<p>A model that scores emails does not, by itself, decide anything. It hands each\nemail a number — here between 0 and 1 — and the decision comes from a\n<strong>threshold</strong>: the cutoff score at or above which you act. <code>score &gt;= 0.5</code> is a\nrule you chose, not something the model knows.</p>\n<p>Move the cutoff and you trade one mistake for another. Set it low and you catch\nnearly every spam — the <strong>true positives</strong>, spam correctly flagged — but you\nalso drag in legitimate mail: <strong>false alarms</strong> (in the jargon, false\npositives). Set it high and the false alarms vanish, but real spam slips\nthrough: the <strong>misses</strong> (false negatives). The example prints all three counts\nat three cutoffs so you can watch the trade happen: same model, same twenty\nscores, three different filters.</p>\n<p>In precision-recall language: lowering the threshold raises <strong>recall</strong> (of the\n8 actual spam, how many you caught) and usually lowers <strong>precision</strong> (of\neverything you flagged, how much really was spam). No threshold improves both\nat once; the dial only chooses the mix.</p>\n<p>So which cutoff is right? That is not a modelling question. It depends on what\neach mistake costs — deleting a job offer is worse than reading one advert. A\nspam filter, a tumour screen and a fraud alarm could share the same scoring\nmodel and still need three very different thresholds. The default of 0.5 is\nnothing but a habit.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson - not real emails.\n# A filter scored 20 emails between 0 and 1; label 1 = actually spam.\nscore = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,\n                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\n# Same scores, three different cutoffs - watch the trade.\nfor t in [0.3, 0.5, 0.7]:\n    flagged = score >= t\n    caught = int(np.sum(flagged & (label == 1)))\n    false_alarms = int(np.sum(flagged & (label == 0)))\n    missed = int(np.sum(~flagged & (label == 1)))\n    print(\"threshold\", t, \"-> caught\", caught, \"of\", caught + missed,\n          \"spam; false alarms:\", false_alarms)",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "threshold 0.7 -> caught 8 of 8 spam; false alarms: 3",
+      "threshold 0.7 -> caught 4 of 8 spam; false alarms: 0",
+      "threshold 0.7 -> caught 4 of 4 spam; false alarms: 0"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The filter and the flag rule are done — the counting is missing. At this\n  threshold, count the three outcomes: <code>caught</code> (flagged and actually spam),\n  <code>false_alarms</code> (flagged but legitimate) and <code>missed</code> (spam that fell below\n  the threshold).</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic emails as the example above. label 1 = actually spam.\nscore = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,\n                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\nthreshold = 0.5\nflagged = score >= threshold\n\n# Count the three outcomes at this threshold:\n# caught       = flagged AND actually spam\n# false_alarms = flagged but NOT spam\n# missed       = spam below the threshold",
+      "testsSource": "def test_caught_defined():\n    assert \"caught\" in globals(), \"define a variable named caught\"\n\ndef test_false_alarms_defined():\n    assert \"false_alarms\" in globals(), \"define a variable named false_alarms\"\n\ndef test_missed_defined():\n    assert \"missed\" in globals(), \"define a variable named missed\"\n\ndef test_caught_value():\n    assert int(caught) == 7, (\n        \"caught should count emails that are flagged AND actually spam; \"\n        \"got \" + repr(int(caught))\n    )\n\ndef test_false_alarms_value():\n    assert int(false_alarms) == 1, (\n        \"false_alarms should count emails that are flagged but NOT spam; \"\n        \"got \" + repr(int(false_alarms))\n    )\n\ndef test_missed_value():\n    assert int(missed) == 1, (\n        \"missed should count spam that fell below the threshold; \"\n        \"got \" + repr(int(missed))\n    )",
+      "hints": [
+        "Each count pairs the flag with the label: `flagged & (label == 1)` is a mask of the emails that are both flagged and spam, and `np.sum` counts it. `~flagged` means \"not flagged\".",
+        "`caught = int(np.sum(flagged & (label == 1)))`; false alarms swap in `label == 0`; missed swaps in `~flagged` with `label == 1`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic emails as the example above. label 1 = actually spam.\nscore = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,\n                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\nthreshold = 0.5\nflagged = score >= threshold\n\n# Count the three outcomes at this threshold:\ncaught = int(np.sum(flagged & (label == 1)))\nfalse_alarms = int(np.sum(flagged & (label == 0)))\nmissed = int(np.sum(~flagged & (label == 1)))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: flag eight scored emails at a\n  threshold of 0.6, count how many spam were caught and how many legitimate\n  emails were false-alarmed, and print both. Two of the offered lines belong\n  in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_flagged_defined():\n    assert \"flagged\" in globals(), (\n        \"arrange the lines so the script flags emails at the 0.6 threshold\"\n    )\n\ndef test_caught_value():\n    assert int(caught) == 2, (\n        \"caught should count flagged emails that are actually spam - not \"\n        \"every flagged email; got \" + repr(int(caught))\n    )\n\ndef test_false_alarms_value():\n    assert int(false_alarms) == 1, (\n        \"false_alarms should count flagged emails that are NOT spam - not \"\n        \"the spam that fell below the threshold; got \" + repr(int(false_alarms))\n    )",
+      "hints": [
+        "Data first, then the flag rule, then the two counts — nothing can use `flagged` before `score >= 0.6` creates it.",
+        "A flagged email is a catch only if it really is spam, and a false alarm only if it is not — both counts must check the flag AND the label."
+      ],
+      "solution": "import numpy as np\nscore = np.array([0.91, 0.84, 0.66, 0.52, 0.45, 0.33, 0.19, 0.08])\nlabel = np.array([1, 1, 0, 1, 1, 0, 0, 0])\nflagged = score >= 0.6\ncaught = int(np.sum(flagged & (label == 1)))\nfalse_alarms = int(np.sum(flagged & (label == 0)))\nprint(\"caught:\", caught, \"false alarms:\", false_alarms)",
+      "parsonsLines": [
+        "import numpy as np",
+        "score = np.array([0.91, 0.84, 0.66, 0.52, 0.45, 0.33, 0.19, 0.08])",
+        "label = np.array([1, 1, 0, 1, 1, 0, 0, 0])",
+        "flagged = score >= 0.6",
+        "caught = int(np.sum(flagged & (label == 1)))",
+        "false_alarms = int(np.sum(flagged & (label == 0)))",
+        "print(\"caught:\", caught, \"false alarms:\", false_alarms)"
+      ],
+      "parsonsDistractors": [
+        "caught = int(np.sum(flagged))",
+        "false_alarms = int(np.sum(~flagged & (label == 1)))"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This threshold report is almost right — one line is wrong. Find it and fix\n  it. When fixed, it prints the correct caught, false-alarm and missed counts\n  for a filter at threshold 0.4.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not real emails.\nscore = np.array([0.38, 0.59, 0.44, 0.90, 0.49, 0.18,\n                  0.53, 0.47, 0.10, 0.56, 0.37, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0])\n\nthreshold = 0.4\nflagged = score >= threshold\ncaught = int(np.sum(flagged & (label == 1)))\nfalse_alarms = int(np.sum(flagged & (label == 0)))\nmissed = int(np.sum(~flagged & (label == 0)))\nprint(\"caught:\", caught, \"| false alarms:\", false_alarms, \"| missed:\", missed)",
+      "testsSource": "def test_caught_unchanged():\n    assert int(caught) == 4, (\n        \"keep the caught count unchanged - the bug is not on that line\"\n    )\n\ndef test_false_alarms_unchanged():\n    assert int(false_alarms) == 3, (\n        \"keep the false_alarms count unchanged - the bug is not on that line\"\n    )\n\ndef test_missed_is_spam_below_threshold():\n    assert int(missed) == 1, (\n        \"missed should count SPAM below the threshold - unflagged legitimate \"\n        \"mail is not a miss, it is the filter being right; \"\n        \"got \" + repr(int(missed))\n    )",
+      "hints": [
+        "Two of the three printed counts are right. Check each against a count you can do by eye: 5 of these 12 emails are spam, and 7 of them score at or above 0.4.",
+        "A miss is spam the filter let through: below the threshold AND `label == 1`. Look closely at which label the missed line asks for."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not real emails.\nscore = np.array([0.38, 0.59, 0.44, 0.90, 0.49, 0.18,\n                  0.53, 0.47, 0.10, 0.56, 0.37, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0])\n\nthreshold = 0.4\nflagged = score >= threshold\ncaught = int(np.sum(flagged & (label == 1)))\nfalse_alarms = int(np.sum(flagged & (label == 0)))\nmissed = int(np.sum(~flagged & (label == 1)))\nprint(\"caught:\", caught, \"| false alarms:\", false_alarms, \"| missed:\", missed)"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>caught_at(t)</code> that returns how many of the 8 actual spam\n  emails the filter catches at threshold <code>t</code>, reproducing this table — and\n  behaving consistently between and beyond its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">t</th>\n<th align=\"right\">caught_at(t)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">0.2</td>\n<td align=\"right\">8</td>\n</tr>\n<tr>\n<td align=\"right\">0.5</td>\n<td align=\"right\">7</td>\n</tr>\n<tr>\n<td align=\"right\">0.8</td>\n<td align=\"right\">1</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic emails as the example above. label 1 = actually spam.\nscore = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,\n                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\ndef caught_at(t):\n    ...",
+      "testsSource": "def test_returns_a_count():\n    assert caught_at(0.5) is not None, (\n        \"caught_at returned None - add a return statement\"\n    )\n\ndef test_threshold_02():\n    assert int(caught_at(0.2)) == 8, (\n        \"caught_at(0.2) should be 8; got \" + repr(int(caught_at(0.2)))\n    )\n\ndef test_threshold_05():\n    assert int(caught_at(0.5)) == 7, (\n        \"caught_at(0.5) should be 7; got \" + repr(int(caught_at(0.5)))\n    )\n\ndef test_threshold_08():\n    assert int(caught_at(0.8)) == 1, (\n        \"caught_at(0.8) should be 1; got \" + repr(int(caught_at(0.8)))\n    )\n\ndef test_between_rows():\n    assert int(caught_at(0.65)) == 5, (\n        \"thresholds between the rows must be computed from the scores, not \"\n        \"looked up from the table; got \" + repr(int(caught_at(0.65)))\n    )",
+      "hints": [
+        "All three rows come from one computation on `score` and `label` — the same one the example does inside its loop: flagged AND actually spam, counted.",
+        "`return int(np.sum((score >= t) & (label == 1)))`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic emails as the example above. label 1 = actually spam.\nscore = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,\n                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\ndef caught_at(t):\n    return int(np.sum((score >= t) & (label == 1)))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "A model gives an email a score of 0.62. Is that email flagged as spam?",
+      "answer": "The score alone cannot say - the decision needs a threshold. At a cutoff of 0.5 it is flagged; at 0.7 it passes. The model scores; the threshold decides."
+    },
+    {
+      "prompt": "You raise the threshold. What happens to false alarms, and what happens to misses?",
+      "answer": "False alarms go down (fewer emails get flagged at all) and misses go up (more real spam falls below the bar). Lowering it does the reverse. The two mistakes always move in opposite directions."
+    },
+    {
+      "prompt": "Why is 0.5 not the 'correct' threshold?",
+      "answer": "It is only a default. The right cutoff depends on what each kind of mistake costs, and the model knows nothing about costs - the same scores can deserve different cutoffs in different products."
+    },
+    {
+      "prompt": "In threshold terms, what does raising recall cost?",
+      "answer": "Recall rises by lowering the threshold, which flags more borderline cases - so false alarms rise and precision usually falls. The threshold buys one metric with the other."
+    },
+    {
+      "prompt": "A spam filter and a tumour screen use the same scoring model. Should they use the same threshold?",
+      "answer": "Almost certainly not. The spam filter fears false alarms (a deleted job offer), so it sets the bar high; the tumour screen fears misses, so it sets the bar low. Costs pick the cutoff, not the model."
+    }
+  ],
+  "approachesHtml": "<p>Once each mistake has a price, the threshold stops being a judgement call and\nbecomes an argmin. Say one false alarm hurts as much as four missed spam —\nsweep every candidate cutoff and total the damage:</p>\n<pre><code class=\"language-python\">candidates = np.sort(np.unique(score))\ncost = [4 * np.sum((score &gt;= t) &amp; (label == 0)) + np.sum((score &lt; t) &amp; (label == 1))\n        for t in candidates]\nprint(&quot;best threshold:&quot;, float(candidates[np.argmin(cost)]))\n</code></pre>\n<p>On this page&#39;s twenty emails that prints <code>best threshold: 0.63</code> — the cheapest\ncutoff for that price ratio, found by counting, not by habit. Change the ratio\nand the best threshold moves; the model never changes at all.</p>\n"
+}

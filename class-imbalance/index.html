@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Class imbalance is when one outcome is rare: 1 fraud in 20 transactions, 1 defect in 100 parts." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/class-imbalance/" />
+    <title>Class Imbalance — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Class Imbalance</h1><section class="explainer prose"><p><strong>Class imbalance</strong> is when one outcome is rare: 1 fraud in 20 transactions,
+1 defect in 100 parts. Most real detection problems look like this, and it
+quietly breaks the most natural habit — judging a model by <strong>accuracy</strong>, the
+count of predictions it got right.</p>
+<p>On the imbalanced data in the example, a &quot;model&quot; that never flags anything is
+right on 95 of 100 transactions. It sounds strong and catches zero fraud.
+Worse, a model <em>trained</em> to minimise its error count discovers the same
+trick: any cutoff low enough to catch the 5 frauds causes more false alarms
+than the misses it prevents, so error-minimising learning drifts toward
+&quot;flag nothing&quot;. The example shows the same learner catching 14 of 20 frauds
+on balanced data and 0 of 5 on imbalanced data. Nothing about the fraud
+scores changed — only how rare fraud is.</p>
+<p>Two honest responses. First, report per-class counts — how many of the actual
+frauds were caught, how many false alarms went off — instead of one overall
+number. The collapse is invisible in accuracy and obvious in the counts.
+Second, <strong>class weights</strong>: when totalling errors, count each missed rare case
+as more than one error. Here the weight is 95 legitimate over 5 frauds = 19,
+so one missed fraud costs as much as 19 false alarms. Same data, same
+learner, and the cutoff comes back down: most of the frauds get caught, at
+the honest price of more false alarms and a lower overall correct count.</p>
+<p>That price is not a defect. It is the trade the raw error count was silently
+refusing to make.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic anomaly scores from a card-fraud model, generated
+# for this lesson - not real transactions. Higher score = more suspicious.
+# Balanced world: 20 legitimate, 20 fraud.
+legit_bal = np.array([3.61, 1.69, 3.68, 3.13, 3.08, 1.77, 1.33, 3.34, 2.72, 3.52,
+                      4.23, 3.21, 1.53, 1.96, 3.61, 3.87, 3.68, 2.85, 1.70, 1.69])
+fraud_bal = np.array([4.00, 3.51, 5.19, 2.29, 4.44, 3.64, 3.74, 3.42, 5.20, 3.31,
+                      5.30, 4.02, 4.44, 4.43, 3.87, 4.15, 3.83, 3.13, 3.95, 3.86])
+# Realistic world, same score distributions: 95 legitimate, 5 fraud (1 in 20).
+legit_imb = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,
+                      2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,
+                      1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,
+                      2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,
+                      2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,
+                      2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,
+                      1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,
+                      2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,
+                      3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,
+                      1.95, 3.35, 1.21, 3.97, 1.89])
+fraud_imb = np.array([3.86, 2.08, 3.45, 4.07, 2.94])
+
+
+def learn_cutoff(score, label, weight):
+    # The simplest honest learner: try every candidate cutoff and keep the
+    # one with the cheapest error total. weight = cost of one missed fraud,
+    # measured in false alarms.
+    candidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))
+    costs = []
+    for c in candidates:
+        false_alarms = np.sum((score &gt;= c) &amp; (label == 0))
+        missed = np.sum((score &lt; c) &amp; (label == 1))
+        costs.append(false_alarms + weight * missed)
+    return float(candidates[np.argmin(costs)])
+
+
+def report(name, score, label, cutoff):
+    flagged = score &gt;= cutoff
+    caught = int(np.sum(flagged &amp; (label == 1)))
+    correct = int(np.sum(flagged.astype(int) == label))
+    print(name, &quot;-&gt; cutoff&quot;, round(cutoff, 2), &quot;| caught&quot;, caught, &quot;of&quot;,
+          int(np.sum(label == 1)), &quot;frauds |&quot;, correct, &quot;of&quot;, len(label), &quot;correct&quot;)
+
+
+score_bal = np.concatenate([legit_bal, fraud_bal])
+label_bal = np.concatenate([np.zeros(20, int), np.ones(20, int)])
+score_imb = np.concatenate([legit_imb, fraud_imb])
+label_imb = np.concatenate([np.zeros(95, int), np.ones(5, int)])
+
+report(&quot;balanced  &quot;, score_bal, label_bal, learn_cutoff(score_bal, label_bal, 1.0))
+report(&quot;imbalanced&quot;, score_imb, label_imb, learn_cutoff(score_imb, label_imb, 1.0))
+
+# The mitigation, by hand: one missed fraud counts as 95/5 = 19 errors.
+weight = float(np.sum(label_imb == 0) / np.sum(label_imb == 1))
+print(&quot;weight: each missed fraud counts as&quot;, round(weight, 1), &quot;errors&quot;)
+report(&quot;weighted  &quot;, score_imb, label_imb, learn_cutoff(score_imb, label_imb, weight))</code></pre></section></article></main></div>
+  </body>
+</html>

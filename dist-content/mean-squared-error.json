@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "uuid": "a26b8fa1-98a5-4ab6-9a0e-b534688938e5",
+    "slug": "mean-squared-error",
+    "title": "Mean Squared Error",
+    "concepts": [
+      "mean-squared-error"
+    ],
+    "prerequisites": [
+      "linear-regression"
+    ],
+    "practices": [
+      "linear-regression"
+    ],
+    "confusable_with": [
+      "mean-absolute-error",
+      "r-squared"
+    ],
+    "difficulty": 1,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 13
+  },
+  "explainerHtml": "<p>Fit a line, and the next honest question is: how badly does it miss? <strong>Mean\nsquared error (MSE)</strong> is the standard one-number answer, and every part of its\nname is an instruction.</p>\n<p>Start with the <strong>residuals</strong> — for each home, the actual price minus the price\nthe line predicts: that one home&#39;s miss, positive above the line, negative\nbelow. You cannot just average the raw misses, because the signs cancel: a\nline that misses one home by +40 and another by −40 averages to zero, the\nscore of a perfect fit.</p>\n<p>So: <strong>square</strong> each residual (multiply the miss by itself). Squaring does two\njobs at once — it makes every miss positive so nothing cancels, and it makes\nlarge misses count far more than small ones: a miss of 10 contributes 100,\nwhile a miss of 50 contributes 2500. Then take the <strong>mean</strong> (add the squared\nmisses, divide by how many homes): one number for the whole dataset.</p>\n<p>Reading it: lower is better, and 0 means every prediction was exact. But mind\nthe units. Squaring prices in thousands of dollars leaves MSE in\nthousands-of-dollars-<em>squared</em> — not an amount of money, and not a number to\nread out to anyone. MSE&#39;s job is comparison: same data, two candidate lines,\nand the one with the smaller MSE fits better. It is exactly the quantity that\nleast-squares fitting minimizes, which is why it is the default score for\nregression.</p>\n<p>One warning to carry into the next page: because of the squaring, a single\nwild point can dominate the whole score.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not a survey of\n# real sales. 14 homes: floor area in square metres, price in thousands of\n# dollars.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\n# The least-squares line (see the linear-regression page).\nm, b = np.polyfit(size, price, 1)\npredicted = m * size + b\n\n# Each home's residual: its miss, actual minus predicted.\nresiduals = price - predicted\nprint(\"worst single miss ($k):\", round(np.max(np.abs(residuals)), 1))\n\n# Square every miss, then average the squares. Squared units, so the\n# number is much bigger than any single miss in dollars.\nsquared = residuals ** 2\nmse = np.mean(squared)\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([size, price]).tolist(),\n    \"lines\": [{\"m\": float(m), \"b\": float(b), \"label\": \"fit\"}],\n    \"xlabel\": \"size (m²)\",\n    \"ylabel\": \"price ($k)\",\n})\nprint(\"MSE:\", round(mse, 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "MSE: 0.0",
+      "MSE: 38.1",
+      "MSE: 1454.0"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The fit is done and the predictions are in place — the error measure is\n  missing. Compute each home&#39;s <strong>residual</strong> (actual price minus predicted\n  price) into <code>residuals</code>, then the <strong>mean squared error</strong> into <code>mse</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\nm, b = np.polyfit(size, price, 1)\npredicted = m * size + b\n\n# Step 1: each home's miss, actual minus predicted.\n# residuals = ...\n# Step 2: square the misses, then average them.\n# mse = ...",
+      "testsSource": "def test_residuals_defined():\n    assert \"residuals\" in globals(), (\n        \"define a variable named residuals: each home's actual price \"\n        \"minus its predicted price\"\n    )\n\ndef test_mse_defined():\n    assert \"mse\" in globals(), \"define a variable named mse\"\n\ndef test_residuals_direction():\n    assert abs(float(residuals[0]) - (-17.1)) < 0.5, (\n        \"residuals should be price minus predicted, in that order; the \"\n        \"first home's residual should be close to -17.1, got \"\n        + repr(round(float(residuals[0]), 1))\n    )\n\ndef test_mse_value():\n    assert abs(float(mse) - 1454.0) < 0.5, (\n        \"mse should be the mean of the squared residuals; got \"\n        + repr(round(float(mse), 1))\n    )",
+      "hints": [
+        "The misses are one subtraction: `price - predicted` gives all 14 at once.",
+        "Square with `** 2`, average with `np.mean(...)` — mean squared error, read right to left."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\nm, b = np.polyfit(size, price, 1)\npredicted = m * size + b\n\n# Step 1: each home's miss, actual minus predicted.\nresiduals = price - predicted\n# Step 2: square the misses, then average them.\nmse = np.mean(residuals ** 2)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: fit a line to the five homes,\n  measure its mean squared error, and print it rounded to one decimal. Two\n  of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_mse_defined():\n    assert \"mse\" in globals(), \"define a variable named mse\"\n\ndef test_fitted_slope():\n    assert abs(float(m) - 2.307) < 0.01, (\n        \"m should be the slope of price fitted against size; got \"\n        + repr(round(float(m), 3))\n    )\n\ndef test_mse_value():\n    assert abs(float(mse) - 10.8) < 0.2, (\n        \"mse should square the misses before averaging them; got \"\n        + repr(round(float(mse), 2))\n    )",
+      "hints": [
+        "Data first, then the fit, then the misses — `residuals` needs `m` and `b` to exist before it can.",
+        "Mean SQUARED error: the squaring happens inside the mean, `np.mean(residuals ** 2)`. One offered line forgets the square; the other is a different metric."
+      ],
+      "solution": "import numpy as np\nsize = np.array([62.0, 88.0, 115.0, 143.0, 171.0])\nprice = np.array([218.8, 284.8, 342.7, 402.5, 474.9])\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\nmse = np.mean(residuals ** 2)\nprint(\"MSE:\", round(mse, 1))",
+      "parsonsLines": [
+        "import numpy as np",
+        "size = np.array([62.0, 88.0, 115.0, 143.0, 171.0])",
+        "price = np.array([218.8, 284.8, 342.7, 402.5, 474.9])",
+        "m, b = np.polyfit(size, price, 1)",
+        "residuals = price - (m * size + b)",
+        "mse = np.mean(residuals ** 2)",
+        "print(\"MSE:\", round(mse, 1))"
+      ],
+      "parsonsDistractors": [
+        "mse = np.mean(residuals)",
+        "mse = np.mean(np.abs(residuals))"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script should print the fitted line&#39;s mean squared error, but one\n  line is wrong — find it and fix it. The bug raises no error; it just\n  prints the wrong number.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([48.0, 67.0, 89.0, 105.0, 122.0,\n                 138.0, 155.0, 170.0, 186.0, 201.0])\nprice = np.array([188.3, 262.1, 245.7, 362.9, 368.1,\n                  392.3, 435.6, 467.7, 527.4, 588.9])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\nmse = np.sum(residuals ** 2)\nprint(\"MSE:\", round(mse, 1))",
+      "testsSource": "def test_fit_unchanged():\n    assert abs(float(m) - 2.44) < 0.01 and abs(float(b) - 71.3) < 0.5, (\n        \"keep the fit itself unchanged — the bug is not in np.polyfit\"\n    )\n\ndef test_residuals_unchanged():\n    assert abs(float(np.sum(np.abs(residuals))) - 184.0) < 0.5, (\n        \"keep residuals as price minus predicted — the bug is not on that line\"\n    )\n\ndef test_mse_is_an_average():\n    assert abs(float(mse) - 535.0) < 0.5, (\n        \"mse should be the MEAN of the squared misses across all 10 homes; \"\n        \"got \" + repr(round(float(mse), 1))\n    )",
+      "hints": [
+        "The fit and the residuals are correct. Read the mse line aloud — does it say \"mean\"?",
+        "`np.sum` adds the squared misses; MSE wants their average, `np.mean`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([48.0, 67.0, 89.0, 105.0, 122.0,\n                 138.0, 155.0, 170.0, 186.0, 201.0])\nprice = np.array([188.3, 262.1, 245.7, 362.9, 368.1,\n                  392.3, 435.6, 467.7, 527.4, 588.9])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\nmse = np.mean(residuals ** 2)\nprint(\"MSE:\", round(mse, 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>These are the example&#39;s 14 homes. Write a function <code>line_mse(m, b)</code> that\n  returns the mean squared error of the line <code>price = m * size + b</code> over\n  them, reproducing this table — and staying consistent for slopes and\n  intercepts between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">m</th>\n<th align=\"right\">b</th>\n<th align=\"right\">line_mse(m, b)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">2.0</td>\n<td align=\"right\">100.0</td>\n<td align=\"right\">2992.7</td>\n</tr>\n<tr>\n<td align=\"right\">2.6</td>\n<td align=\"right\">55.0</td>\n<td align=\"right\">1506.3</td>\n</tr>\n<tr>\n<td align=\"right\">3.0</td>\n<td align=\"right\">20.0</td>\n<td align=\"right\">2323.6</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\ndef line_mse(m, b):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert line_mse(2.0, 100.0) is not None, (\n        \"line_mse should return the MSE — add a return statement\"\n    )\n\ndef test_row_1():\n    assert abs(float(line_mse(2.0, 100.0)) - 2992.7) < 0.5, (\n        \"line_mse(2.0, 100.0) should be close to 2992.7; got \"\n        + repr(round(float(line_mse(2.0, 100.0)), 1))\n    )\n\ndef test_row_2():\n    assert abs(float(line_mse(2.6, 55.0)) - 1506.3) < 0.5, (\n        \"line_mse(2.6, 55.0) should be close to 1506.3; got \"\n        + repr(round(float(line_mse(2.6, 55.0)), 1))\n    )\n\ndef test_row_3():\n    assert abs(float(line_mse(3.0, 20.0)) - 2323.6) < 0.5, (\n        \"line_mse(3.0, 20.0) should be close to 2323.6; got \"\n        + repr(round(float(line_mse(3.0, 20.0)), 1))\n    )\n\ndef test_between_rows():\n    assert abs(float(line_mse(2.3, 80.0)) - 1727.6) < 0.5, (\n        \"lines between the rows must follow the same recipe — squared \"\n        \"misses, averaged; got \" + repr(round(float(line_mse(2.3, 80.0)), 1))\n    )",
+      "hints": [
+        "Inside the function, the line's predictions are `m * size + b`; the misses are `price` minus that.",
+        "Return `np.mean((price - (m * size + b)) ** 2)` — the same three steps as the example, for any m and b."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\ndef line_mse(m, b):\n    residuals = price - (m * size + b)\n    return np.mean(residuals ** 2)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why can't you score a line by averaging its raw residuals?",
+      "answer": "The signs cancel: misses above and below the line offset each other, so even a bad line can average near zero. For a least-squares fit the raw residuals average to exactly zero."
+    },
+    {
+      "prompt": "What two jobs does squaring do in MSE?",
+      "answer": "It makes every miss positive so nothing cancels, and it weights big misses far more than small ones — a miss of 50 contributes 2500 while a miss of 10 contributes 100."
+    },
+    {
+      "prompt": "The example's MSE is about 1454. Is the line off by about 1454 thousand dollars?",
+      "answer": "No. Squaring leaves MSE in squared units — thousands-of-dollars-squared — which is not an amount of money. Use it to compare fits on the same data, not to report a typical miss."
+    },
+    {
+      "prompt": "When is MSE exactly zero, and can it ever be negative?",
+      "answer": "Zero only when the line predicts every point exactly, so every residual is zero. Never negative — it is a mean of squares."
+    },
+    {
+      "prompt": "Two candidate lines are scored on the same homes: MSE 1454.0 and MSE 1506.3. Which fits better, and what makes the comparison fair?",
+      "answer": "The one with MSE 1454.0 — lower is better. The comparison is fair because both are measured on the same data in the same units; MSE numbers from different datasets are not comparable."
+    }
+  ],
+  "approachesHtml": "<p>Taking the square root of MSE gives the <strong>root mean squared error (RMSE)</strong>,\nwhich lands back in the target&#39;s own units:</p>\n<pre><code class=\"language-python\">rmse = np.sqrt(mse)\nprint(&quot;RMSE ($k):&quot;, round(rmse, 1))   # 38.1 for the example&#39;s fit\n</code></pre>\n<p>That reads as &quot;off by roughly 38 thousand dollars on a typical home, with big\nmisses weighted extra&quot;. RMSE inherits MSE&#39;s squaring, so it is still dominated\nby outliers — the mean-absolute-error page shows the metric that trades that\nsensitivity away.</p>\n"
+}

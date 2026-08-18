@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Fit a line, and the next honest question is: how badly does it miss?" />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/mean-squared-error/" />
+    <title>Mean Squared Error — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Mean Squared Error</h1><section class="explainer prose"><p>Fit a line, and the next honest question is: how badly does it miss? <strong>Mean
+squared error (MSE)</strong> is the standard one-number answer, and every part of its
+name is an instruction.</p>
+<p>Start with the <strong>residuals</strong> — for each home, the actual price minus the price
+the line predicts: that one home&#39;s miss, positive above the line, negative
+below. You cannot just average the raw misses, because the signs cancel: a
+line that misses one home by +40 and another by −40 averages to zero, the
+score of a perfect fit.</p>
+<p>So: <strong>square</strong> each residual (multiply the miss by itself). Squaring does two
+jobs at once — it makes every miss positive so nothing cancels, and it makes
+large misses count far more than small ones: a miss of 10 contributes 100,
+while a miss of 50 contributes 2500. Then take the <strong>mean</strong> (add the squared
+misses, divide by how many homes): one number for the whole dataset.</p>
+<p>Reading it: lower is better, and 0 means every prediction was exact. But mind
+the units. Squaring prices in thousands of dollars leaves MSE in
+thousands-of-dollars-<em>squared</em> — not an amount of money, and not a number to
+read out to anyone. MSE&#39;s job is comparison: same data, two candidate lines,
+and the one with the smaller MSE fits better. It is exactly the quantity that
+least-squares fitting minimizes, which is why it is the default score for
+regression.</p>
+<p>One warning to carry into the next page: because of the squaring, a single
+wild point can dominate the whole score.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not a survey of
+# real sales. 14 homes: floor area in square metres, price in thousands of
+# dollars.
+size = np.array([ 50,  61,  70,  76,  78, 109, 144,
+                 147, 150, 153, 164, 165, 190, 201])
+price = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,
+                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])
+
+# The least-squares line (see the linear-regression page).
+m, b = np.polyfit(size, price, 1)
+predicted = m * size + b
+
+# Each home's residual: its miss, actual minus predicted.
+residuals = price - predicted
+print(&quot;worst single miss ($k):&quot;, round(np.max(np.abs(residuals)), 1))
+
+# Square every miss, then average the squares. Squared units, so the
+# number is much bigger than any single miss in dollars.
+squared = residuals ** 2
+mse = np.mean(squared)
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([size, price]).tolist(),
+    &quot;lines&quot;: [{&quot;m&quot;: float(m), &quot;b&quot;: float(b), &quot;label&quot;: &quot;fit&quot;}],
+    &quot;xlabel&quot;: &quot;size (m²)&quot;,
+    &quot;ylabel&quot;: &quot;price ($k)&quot;,
+})
+print(&quot;MSE:&quot;, round(mse, 1))</code></pre></section></article></main></div>
+  </body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="polyfit hands you the best line in one step, from a formula." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/gradient-descent/" />
+    <title>Gradient Descent — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Gradient Descent</h1><section class="explainer prose"><p>Linear regression&#39;s <code>np.polyfit</code> hands you the best line in one step, from a
+formula. <strong>Gradient descent</strong> finds the same line a different way: start with a
+bad guess and improve it a little at a time. The detour matters because most
+models — including every neural network — have no formula to jump to; walking
+downhill is the only way anything gets fitted.</p>
+<p>The walk needs a <strong>loss</strong>: one number scoring how bad the current guess is.
+Here it is the MSE from the linear-regression page — the average of the squared
+misses. Picture the loss as a valley: every (m, b) pair is a spot on the
+ground, and the loss is the altitude there.</p>
+<p>The <strong>gradient</strong> is the slope of the ground under your feet: for each
+parameter, a number saying which way the loss rises if that parameter grows,
+and how steeply. For MSE both gradients are plain averages over the data:
+<code>grad_m = -2 * mean(x * miss)</code> and <code>grad_b = -2 * mean(miss)</code>, where miss is
+actual minus predicted. To descend, move each parameter a small step <em>against</em>
+its own gradient.</p>
+<p>The <strong>learning rate</strong> is the step size. Too small and you crawl for thousands
+of steps; too large and you overshoot the valley floor and bounce higher
+instead of settling — a climbing loss is the tell.</p>
+<p>The only honest progress meter is the loss itself, so print it as you go. It
+should fall fast at first, then flatten as the walk reaches the bottom, where
+the ground is level: the gradients shrink toward zero and the line stops
+changing. Here — only because a formula happens to exist — you can even check
+the answer against <code>np.polyfit</code>.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed - not a
+# real study. 12 people: weeks of touch-typing practice, typing speed in
+# words per minute.
+weeks = np.array([ 1.,  2.,  3.,  4.,  5.,  6.,  7.,  8.,  9., 10., 11., 12.])
+speed = np.array([26.0, 32.9, 37.2, 41.3, 48.6, 53.0, 62.2, 72.0,
+                  72.5, 78.1, 87.5, 93.1])
+
+m, b = 0.0, 0.0   # starting guess: a flat line at zero
+lr = 0.01         # learning rate: how far each downhill step moves
+
+curve = []
+for step in range(1, 2001):
+    pred = m * weeks + b
+    miss = speed - pred
+    grad_m = -2.0 * np.mean(weeks * miss)   # how the MSE changes if m grows
+    grad_b = -2.0 * np.mean(miss)           # how the MSE changes if b grows
+    m = m - lr * grad_m                     # step AGAINST the gradient...
+    b = b - lr * grad_b                     # ...downhill, for both parameters
+    mse = float(np.mean((speed - (m * weeks + b)) ** 2))
+    curve.append([step, round(mse, 4)])
+    if step in (1, 100, 300, 600, 1000, 2000):
+        print(f&quot;step {step}: MSE {round(mse, 2)}&quot;)
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;lines&quot;: [{&quot;points&quot;: curve[::25], &quot;label&quot;: &quot;MSE per step&quot;}],
+    &quot;xlabel&quot;: &quot;step&quot;,
+    &quot;ylabel&quot;: &quot;MSE&quot;,
+})
+print(f&quot;fitted: m = {round(m, 3)}, b = {round(b, 3)}&quot;)</code></pre></section></article></main></div>
+  </body>
+</html>

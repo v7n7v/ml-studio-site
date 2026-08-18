@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A single train/test split hands you one number and a lot of luck. Which six cars landed in the test set?" />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/cross-validation/" />
+    <title>Cross-Validation — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Cross-Validation</h1><section class="explainer prose"><p>A single train/test split hands you one number and a lot of luck. Which six
+cars landed in the test set? A friendly draw flatters the fit; a harsh one
+slanders it. Either way you cannot tell luck from truth, because you only
+drew once.</p>
+<p>Cross-validation replaces the single draw with a rotation. Shuffle the rows
+once — seeded, meaning the random generator starts from a fixed point so the
+shuffle is repeatable — and cut the shuffled order into k <strong>folds</strong>: k equal
+slices, here 5 slices of 6 cars. Then run k rounds. In round one, fold 0 is
+the test set and the other four folds do the training; in round two, fold 1
+takes its turn; and so on until every car has been scored exactly once,
+always by a fit that never saw it.</p>
+<p>Each round yields one score — here a <strong>mean squared error</strong>, the average of
+the squared misses on that held-out fold. Five folds, five honest numbers.
+The mean of the five is the estimate you report. The spread — how far the
+folds disagree — is the warning label on that estimate: folds that agree are
+five witnesses telling one story; folds that scatter say the mean is shaky
+too.</p>
+<p>The price is five fits instead of one, and it is cheapest exactly where a
+single split lies hardest: small datasets.</p>
+<p>One last habit: cross-validation grades a <em>procedure</em>, not a finished model.
+Once the folds have voted, refit the procedure on all thirty cars — that
+refit is the model you keep.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed — not
+# real listings. 30 used cars: age in years, resale price in thousands of
+# dollars.
+age = np.array([ 2,  2,  2,  2,  3,  3,  5,  5,  6,  6,  6,  6,  7,  7,  7,
+                 7,  8,  8,  9,  9,  9, 10, 10, 10, 10, 10, 11, 11, 12, 12])
+price = np.array([51.7, 55.1, 51.4, 56.6, 50.3, 49.9, 41.1, 46.4, 38.9,
+                  38.1, 38.3, 40.8, 36.6, 36.8, 36.8, 41.6, 30.8, 30.5,
+                  25.9, 29.9, 31.4, 24.2, 22.1, 22.2, 26.3, 26.6, 22.3,
+                  18.9, 17.8, 17.4])
+
+# One seeded shuffle decides the folds, once. Every car lands in exactly one
+# of the 5 folds.
+rng = np.random.default_rng(7)
+idx = rng.permutation(len(age))
+folds = np.array_split(idx, 5)
+
+scores = []
+fits = []
+for k, test_idx in enumerate(folds):
+    train_idx = np.setdiff1d(idx, test_idx)          # every car NOT in this fold
+    m, b = np.polyfit(age[train_idx], price[train_idx], 1)
+    pred = m * age[test_idx] + b
+    mse = float(np.mean((price[test_idx] - pred) ** 2))
+    scores.append(mse)
+    fits.append({&quot;m&quot;: float(m), &quot;b&quot;: float(b), &quot;label&quot;: &quot;fold &quot; + str(k)})
+    print(&quot;fold&quot;, k, &quot;test MSE:&quot;, round(mse, 1))
+
+# Five nearly-identical lines = a stable fit. Five scores = an estimate AND
+# its spread.
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([age, price]).tolist(),
+    &quot;lines&quot;: fits,
+    &quot;xlabel&quot;: &quot;age (years)&quot;,
+    &quot;ylabel&quot;: &quot;price ($k)&quot;,
+})
+print(&quot;mean of the 5 fold scores:&quot;, round(float(np.mean(scores)), 1))</code></pre></section></article></main></div>
+  </body>
+</html>

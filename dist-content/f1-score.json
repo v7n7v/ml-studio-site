@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "uuid": "5d6636e0-a26e-4698-9096-c82df6ff76e1",
+    "slug": "f1-score",
+    "title": "F1 Score",
+    "concepts": [
+      "f1-score"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "practices": [
+      "precision-recall"
+    ],
+    "confusable_with": [],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 12
+  },
+  "explainerHtml": "<p>Precision and recall are two numbers; reports want one. The <strong>F1 score</strong>\ncombines them — but with the <strong>harmonic mean</strong> (the multiply-then-divide way\nof averaging: F1 = 2 · P · R / (P + R)), not the familiar <strong>arithmetic mean</strong>\n(add and halve: (P + R) / 2).</p>\n<p>The difference is what happens when the two disagree. The arithmetic mean\nlets a strong number carry a weak one: precision 0.25 with recall 1.0\naverages to 0.625 — a passable-looking grade for a camera whose flags are\nwrong three times out of four. The harmonic mean is dragged toward the\nsmaller value: the same pair scores 2 · 0.25 · 1.0 / 1.25 = 0.4. Lopsided\npairs are exactly how classifiers cheat — flag everything and recall is\nperfect; flag only sure things and precision is perfect — so the honest\naverage is the one that a single inflated number cannot rescue.</p>\n<p>Why the harmonic mean behaves this way: it multiplies P and R in the\nnumerator, and anything multiplied by a small number stays small. If either\nmetric is 0, F1 is 0 — no amount of the other compensates. When P and R are\nequal, the two means agree exactly; the gap between them measures how\nlopsided your classifier is.</p>\n<p>F1 treats precision and recall as equally important. That is an assumption,\nnot a law — a screening step that must never miss a defect cares more about\nrecall than F1 admits. Use F1 as a summary, and keep the two numbers it was\nmade from in view.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not a real\n# production line. A trigger-happy camera on a 40-part batch: 5 parts are\n# truly defective, and the camera flags 20 of the 40. 1 = defective, 0 = OK.\ny_true = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n                   0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])\ny_pred = np.array([1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0,\n                   1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective and flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK but flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective but passed\n\nprecision = tp / (tp + fp)   # flags that were right\nrecall = tp / (tp + fn)      # defects that were caught\nprint(\"precision:\", round(float(precision), 3))\nprint(\"recall:\", round(float(recall), 3))\n\n# Two ways to average the same pair:\narithmetic = (precision + recall) / 2\nf1 = 2 * precision * recall / (precision + recall)\nprint(\"arithmetic mean:\", round(float(arithmetic), 3))\nprint(\"F1:\", round(float(f1), 3))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "Precision comes out 0.25 and recall 1.0. What will the last line print?",
+    "choices": [
+      "F1: 0.625",
+      "F1: 0.4",
+      "F1: 0.25"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The morning shift&#39;s audit gives the camera precision 0.6 and recall 0.9.\n  Compute the F1 score — the harmonic mean of the two — and store it in a\n  variable named <code>f1</code>.</p>\n",
+      "seed": "# Audit results for the morning shift (synthetic-but-realistic).\nprecision = 0.6\nrecall = 0.9\n\n# F1 is the harmonic mean of precision and recall.\n# f1 = ...",
+      "testsSource": "def test_f1_defined():\n    assert \"f1\" in globals(), \"define a variable named f1\"\n\ndef test_not_the_arithmetic_mean():\n    assert \"f1\" in globals(), \"define a variable named f1\"\n    assert abs(float(f1) - 0.75) > 0.005, (\n        \"0.75 is the ARITHMETIC mean of 0.6 and 0.9 — F1 is the harmonic \"\n        \"mean: 2 * precision * recall / (precision + recall)\"\n    )\n\ndef test_f1_value():\n    assert \"f1\" in globals(), \"define a variable named f1\"\n    assert abs(float(f1) - 0.72) < 0.001, (\n        \"f1 should be 2 * precision * recall / (precision + recall); \"\n        \"got \" + repr(round(float(f1), 4))\n    )",
+      "hints": [
+        "Harmonic, not arithmetic: multiply the two, double that, divide by their sum.",
+        "f1 = 2 * precision * recall / (precision + recall) — one line."
+      ],
+      "solution": "# Audit results for the morning shift (synthetic-but-realistic).\nprecision = 0.6\nrecall = 0.9\n\n# F1 is the harmonic mean of precision and recall.\nf1 = 2 * precision * recall / (precision + recall)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that computes precision, recall and F1\n  from one shift&#39;s audit counts and prints the F1 rounded to three decimals.\n  Two of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_all_defined():\n    assert \"precision\" in globals(), \"define precision\"\n    assert \"recall\" in globals(), \"define recall\"\n    assert \"f1\" in globals(), \"define f1\"\n\ndef test_precision_and_recall():\n    assert \"precision\" in globals() and \"recall\" in globals(), (\n        \"define precision and recall\"\n    )\n    assert abs(float(precision) - 0.25) < 0.001 and abs(float(recall) - 0.8) < 0.001, (\n        \"precision should be tp / (tp + fp) and recall tp / (tp + fn); got (\"\n        + repr(round(float(precision), 4)) + \", \" + repr(round(float(recall), 4)) + \")\"\n    )\n\ndef test_f1_harmonic():\n    assert \"f1\" in globals(), \"define f1\"\n    assert abs(float(f1) - 0.381) < 0.002, (\n        \"f1 is the harmonic mean: 2 * precision * recall / \"\n        \"(precision + recall); got \" + repr(round(float(f1), 4))\n    )",
+      "hints": [
+        "Counts first, then the two ratios, then F1, then the print — each line uses names created above it.",
+        "F1 doubles the product: 2 * precision * recall / (precision + recall). Two offered lines average differently, and both are wrong."
+      ],
+      "solution": "tp = 4\nfp = 12\nfn = 1\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nf1 = 2 * precision * recall / (precision + recall)\nprint(\"F1:\", round(float(f1), 3))",
+      "parsonsLines": [
+        "tp = 4",
+        "fp = 12",
+        "fn = 1",
+        "precision = tp / (tp + fp)",
+        "recall = tp / (tp + fn)",
+        "f1 = 2 * precision * recall / (precision + recall)",
+        "print(\"F1:\", round(float(f1), 3))"
+      ],
+      "parsonsDistractors": [
+        "f1 = (precision + recall) / 2",
+        "f1 = precision * recall / (precision + recall)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This report is supposed to print the camera&#39;s F1 score for the night\n  shift. It runs without error — but the auditor computed F1 by hand and got\n  0.45, not what this prints. ONE line is wrong. Find it and fix it.</p>\n",
+      "seed": "# Audit counts for the night shift (synthetic-but-realistic).\ntp = 9\nfp = 1\nfn = 21\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nf1 = (precision + recall) / 2\nprint(\"F1:\", round(float(f1), 3))",
+      "testsSource": "def test_precision_unchanged():\n    assert \"precision\" in globals(), \"keep a variable named precision\"\n    assert abs(float(precision) - 0.9) < 0.001, (\n        \"the precision line was already correct — put it back: tp / (tp + fp); \"\n        \"got \" + repr(round(float(precision), 4))\n    )\n\ndef test_recall_unchanged():\n    assert \"recall\" in globals(), \"keep a variable named recall\"\n    assert abs(float(recall) - 0.3) < 0.001, (\n        \"the recall line was already correct — put it back: tp / (tp + fn); \"\n        \"got \" + repr(round(float(recall), 4))\n    )\n\ndef test_f1_is_harmonic():\n    assert \"f1\" in globals(), \"keep a variable named f1\"\n    assert abs(float(f1) - 0.45) < 0.001, (\n        \"f1 should be the harmonic mean, 2 * precision * recall / \"\n        \"(precision + recall) — not the arithmetic mean; got \"\n        + repr(round(float(f1), 4))\n    )",
+      "hints": [
+        "Precision 0.9 with recall 0.3 is a lopsided pair. An honest single score sits near the weak number, not halfway between the two.",
+        "The f1 line averages the lazy way. The harmonic mean is 2 * precision * recall / (precision + recall)."
+      ],
+      "solution": "# Audit counts for the night shift (synthetic-but-realistic).\ntp = 9\nfp = 1\nfn = 21\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nf1 = 2 * precision * recall / (precision + recall)\nprint(\"F1:\", round(float(f1), 3))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>f1_from(precision, recall)</code> that returns the F1 score —\n  and behaves consistently between and beyond the rows of this table\n  (outputs shown rounded to three decimals):</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">precision</th>\n<th align=\"right\">recall</th>\n<th align=\"right\">f1_from(precision, recall)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">0.5</td>\n<td align=\"right\">0.5</td>\n<td align=\"right\">0.5</td>\n</tr>\n<tr>\n<td align=\"right\">1.0</td>\n<td align=\"right\">0.2</td>\n<td align=\"right\">0.333</td>\n</tr>\n<tr>\n<td align=\"right\">0.9</td>\n<td align=\"right\">0.3</td>\n<td align=\"right\">0.45</td>\n</tr>\n</tbody></table>\n",
+      "seed": "def f1_from(precision, recall):\n    ...",
+      "testsSource": "def test_returns_a_score():\n    assert f1_from(0.5, 0.5) is not None, (\n        \"f1_from returned None — add a return statement that returns the score\"\n    )\n\ndef test_equal_pair():\n    assert abs(float(f1_from(0.5, 0.5)) - 0.5) < 0.002, (\n        \"when precision and recall are equal, F1 equals them too; \"\n        \"got \" + repr(round(float(f1_from(0.5, 0.5)), 4))\n    )\n\ndef test_lopsided_pair():\n    assert abs(float(f1_from(1.0, 0.2)) - 0.333) < 0.002, (\n        \"f1_from(1.0, 0.2) should be dragged toward the weak 0.2, not \"\n        \"averaged up to 0.6; got \" + repr(round(float(f1_from(1.0, 0.2)), 4))\n    )\n\ndef test_night_shift_pair():\n    assert abs(float(f1_from(0.9, 0.3)) - 0.45) < 0.002, (\n        \"f1_from(0.9, 0.3) should be 0.45; got \"\n        + repr(round(float(f1_from(0.9, 0.3)), 4))\n    )\n\ndef test_between_rows():\n    assert abs(float(f1_from(0.4, 0.6)) - 0.48) < 0.002, (\n        \"pairs between the rows follow the same formula — 0.5 here means you \"\n        \"averaged instead of harmonic-averaged; got \"\n        + repr(round(float(f1_from(0.4, 0.6)), 4))\n    )",
+      "hints": [
+        "Rows two and three cannot come from adding and halving — check: (1.0 + 0.2) / 2 is 0.6, not 0.333.",
+        "return 2 * precision * recall / (precision + recall)."
+      ],
+      "solution": "def f1_from(precision, recall):\n    return 2 * precision * recall / (precision + recall)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why does F1 use the harmonic mean instead of the arithmetic mean?",
+      "answer": "The harmonic mean is dragged toward the smaller of the two numbers, so one inflated metric cannot rescue the score. A classifier that games recall by flagging everything still gets a poor F1."
+    },
+    {
+      "prompt": "Precision 1.0, recall 0.0 — what is F1, and what would the arithmetic mean claim?",
+      "answer": "F1 is 0: the product in the numerator is 0 and nothing can multiply it back up. The arithmetic mean would claim 0.5."
+    },
+    {
+      "prompt": "When do the harmonic and arithmetic means of precision and recall agree exactly?",
+      "answer": "When precision and recall are equal. The gap between the two means grows with how lopsided the pair is."
+    },
+    {
+      "prompt": "The trigger-happy camera flagged half the batch: recall 1.0, precision 0.25. What did each mean report, and which was honest?",
+      "answer": "Arithmetic: 0.625, which reads as a passing grade. Harmonic (F1): 0.4, staying near the weak precision. The harmonic one — three of every four flags were false."
+    },
+    {
+      "prompt": "F1 weighs precision and recall equally. When is that the wrong summary?",
+      "answer": "Whenever the two errors cost differently — a safety screen that must never miss a defect cares about recall more than F1 does. F1 is a convention, not a law."
+    }
+  ],
+  "approachesHtml": "<p>F1 is one member of a family. The F-beta score keeps the same shape but\nweights recall <code>beta</code> times as heavily as precision:</p>\n<pre><code class=\"language-python\">def f_beta(precision, recall, beta):\n    b2 = beta * beta\n    return (1 + b2) * precision * recall / (b2 * precision + recall)\n\nprint(round(f_beta(0.25, 1.0, 1.0), 3))   # beta 1 is exactly F1\nprint(round(f_beta(0.25, 1.0, 2.0), 3))   # beta 2: recall counts four times as much\nprint(round(f_beta(0.25, 1.0, 0.5), 3))   # beta 0.5: precision-leaning\n</code></pre>\n<p>For the trigger-happy camera this prints <code>0.4</code>, then <code>0.625</code>, then <code>0.294</code> —\nthe more a score cares about recall, the kinder it is to a camera that\ncatches everything by flagging everything. Choosing beta is choosing which\nmistake you fear; F1 is just the version that refuses to pick a side.</p>\n"
+}

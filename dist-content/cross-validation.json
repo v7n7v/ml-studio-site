@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "uuid": "4faffdce-bd86-4e61-991f-8fb1f4f1e403",
+    "slug": "cross-validation",
+    "title": "Cross-Validation",
+    "concepts": [
+      "cross-validation"
+    ],
+    "prerequisites": [
+      "train-test-split"
+    ],
+    "practices": [
+      "train-test-split",
+      "mean-squared-error"
+    ],
+    "confusable_with": [
+      "train-test-split"
+    ],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 16
+  },
+  "explainerHtml": "<p>A single train/test split hands you one number and a lot of luck. Which six\ncars landed in the test set? A friendly draw flatters the fit; a harsh one\nslanders it. Either way you cannot tell luck from truth, because you only\ndrew once.</p>\n<p>Cross-validation replaces the single draw with a rotation. Shuffle the rows\nonce — seeded, meaning the random generator starts from a fixed point so the\nshuffle is repeatable — and cut the shuffled order into k <strong>folds</strong>: k equal\nslices, here 5 slices of 6 cars. Then run k rounds. In round one, fold 0 is\nthe test set and the other four folds do the training; in round two, fold 1\ntakes its turn; and so on until every car has been scored exactly once,\nalways by a fit that never saw it.</p>\n<p>Each round yields one score — here a <strong>mean squared error</strong>, the average of\nthe squared misses on that held-out fold. Five folds, five honest numbers.\nThe mean of the five is the estimate you report. The spread — how far the\nfolds disagree — is the warning label on that estimate: folds that agree are\nfive witnesses telling one story; folds that scatter say the mean is shaky\ntoo.</p>\n<p>The price is five fits instead of one, and it is cheapest exactly where a\nsingle split lies hardest: small datasets.</p>\n<p>One last habit: cross-validation grades a <em>procedure</em>, not a finished model.\nOnce the folds have voted, refit the procedure on all thirty cars — that\nrefit is the model you keep.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not\n# real listings. 30 used cars: age in years, resale price in thousands of\n# dollars.\nage = np.array([ 2,  2,  2,  2,  3,  3,  5,  5,  6,  6,  6,  6,  7,  7,  7,\n                 7,  8,  8,  9,  9,  9, 10, 10, 10, 10, 10, 11, 11, 12, 12])\nprice = np.array([51.7, 55.1, 51.4, 56.6, 50.3, 49.9, 41.1, 46.4, 38.9,\n                  38.1, 38.3, 40.8, 36.6, 36.8, 36.8, 41.6, 30.8, 30.5,\n                  25.9, 29.9, 31.4, 24.2, 22.1, 22.2, 26.3, 26.6, 22.3,\n                  18.9, 17.8, 17.4])\n\n# One seeded shuffle decides the folds, once. Every car lands in exactly one\n# of the 5 folds.\nrng = np.random.default_rng(7)\nidx = rng.permutation(len(age))\nfolds = np.array_split(idx, 5)\n\nscores = []\nfits = []\nfor k, test_idx in enumerate(folds):\n    train_idx = np.setdiff1d(idx, test_idx)          # every car NOT in this fold\n    m, b = np.polyfit(age[train_idx], price[train_idx], 1)\n    pred = m * age[test_idx] + b\n    mse = float(np.mean((price[test_idx] - pred) ** 2))\n    scores.append(mse)\n    fits.append({\"m\": float(m), \"b\": float(b), \"label\": \"fold \" + str(k)})\n    print(\"fold\", k, \"test MSE:\", round(mse, 1))\n\n# Five nearly-identical lines = a stable fit. Five scores = an estimate AND\n# its spread.\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([age, price]).tolist(),\n    \"lines\": fits,\n    \"xlabel\": \"age (years)\",\n    \"ylabel\": \"price ($k)\",\n})\nprint(\"mean of the 5 fold scores:\", round(float(np.mean(scores)), 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "mean of the 5 fold scores: 23.1",
+      "mean of the 5 fold scores: 4.6",
+      "mean of the 5 fold scores: 8.7"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The five fold scores are computed — the last step is missing. The\n  cross-validation estimate is the <strong>mean</strong> of the five fold scores. Store it\n  in a variable named <code>mean_score</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic-but-realistic used cars as the example above.\nage = np.array([ 2,  2,  2,  2,  3,  3,  5,  5,  6,  6,  6,  6,  7,  7,  7,\n                 7,  8,  8,  9,  9,  9, 10, 10, 10, 10, 10, 11, 11, 12, 12])\nprice = np.array([51.7, 55.1, 51.4, 56.6, 50.3, 49.9, 41.1, 46.4, 38.9,\n                  38.1, 38.3, 40.8, 36.6, 36.8, 36.8, 41.6, 30.8, 30.5,\n                  25.9, 29.9, 31.4, 24.2, 22.1, 22.2, 26.3, 26.6, 22.3,\n                  18.9, 17.8, 17.4])\n\nrng = np.random.default_rng(7)\nidx = rng.permutation(len(age))\nfolds = np.array_split(idx, 5)\n\nscores = []\nfor test_idx in folds:\n    train_idx = np.setdiff1d(idx, test_idx)\n    m, b = np.polyfit(age[train_idx], price[train_idx], 1)\n    pred = m * age[test_idx] + b\n    scores.append(float(np.mean((price[test_idx] - pred) ** 2)))\n\n# Last step: the estimate to report is the mean of the five fold scores.\n# mean_score = ...",
+      "testsSource": "def test_mean_score_defined():\n    assert \"mean_score\" in globals(), \"define a variable named mean_score\"\n\ndef test_folds_untouched():\n    assert len(scores) == 5, \"keep the five per-fold scores unchanged\"\n\ndef test_mean_score_value():\n    assert \"mean_score\" in globals(), \"define a variable named mean_score\"\n    assert abs(mean_score - 4.62) < 0.05, (\n        \"mean_score should be the mean of the five values in scores; \"\n        \"got \" + repr(round(float(mean_score), 2))\n    )",
+      "hints": [
+        "The five per-fold MSEs are already collected in the list `scores`. The estimate is their mean, nothing more.",
+        "`np.mean(scores)` — one line, stored as `mean_score`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic-but-realistic used cars as the example above.\nage = np.array([ 2,  2,  2,  2,  3,  3,  5,  5,  6,  6,  6,  6,  7,  7,  7,\n                 7,  8,  8,  9,  9,  9, 10, 10, 10, 10, 10, 11, 11, 12, 12])\nprice = np.array([51.7, 55.1, 51.4, 56.6, 50.3, 49.9, 41.1, 46.4, 38.9,\n                  38.1, 38.3, 40.8, 36.6, 36.8, 36.8, 41.6, 30.8, 30.5,\n                  25.9, 29.9, 31.4, 24.2, 22.1, 22.2, 26.3, 26.6, 22.3,\n                  18.9, 17.8, 17.4])\n\nrng = np.random.default_rng(7)\nidx = rng.permutation(len(age))\nfolds = np.array_split(idx, 5)\n\nscores = []\nfor test_idx in folds:\n    train_idx = np.setdiff1d(idx, test_idx)\n    m, b = np.polyfit(age[train_idx], price[train_idx], 1)\n    pred = m * age[test_idx] + b\n    scores.append(float(np.mean((price[test_idx] - pred) ** 2)))\n\n# Last step: the estimate to report is the mean of the five fold scores.\nmean_score = float(np.mean(scores))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into 3-fold cross-validation for a bakery&#39;s six days:\n  each fold of two days takes one turn as the test set, the other four days\n  train the fit, and the mean of the three fold MSEs is printed. Two of the\n  offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_scores_collected():\n    assert \"scores\" in globals(), \"collect the per-fold MSEs in a list named scores\"\n\ndef test_one_score_per_fold():\n    assert len(scores) == 3, (\"3 folds should give 3 scores; got \" + str(len(scores)))\n\ndef test_mean_of_folds():\n    assert abs(float(np.mean(scores)) - 81.78) < 0.05, (\n        \"each fold's fit must train on the other two folds only, then be \"\n        \"scored on the held-out fold; got mean \"\n        + str(round(float(np.mean(scores)), 2))\n    )",
+      "hints": [
+        "Data first, then an empty list, then the loop. Inside the loop nothing can use `train_idx` before it exists.",
+        "The training rows are everything OUTSIDE the current fold: `np.setdiff1d(np.arange(6), test_idx)`. Training on all six rows — or fitting on the test fold itself — belongs to no correct solution."
+      ],
+      "solution": "import numpy as np\nbatches = np.array([4.0, 6.0, 8.0, 10.0, 12.0, 14.0])\nloaves = np.array([111, 126, 186, 222, 264, 308])\nscores = []\nfor test_idx in np.array_split(np.arange(6), 3):\n    train_idx = np.setdiff1d(np.arange(6), test_idx)\n    m, b = np.polyfit(batches[train_idx], loaves[train_idx], 1)\n    pred = m * batches[test_idx] + b\n    scores.append(float(np.mean((loaves[test_idx] - pred) ** 2)))\nprint(\"mean MSE:\", round(float(np.mean(scores)), 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "batches = np.array([4.0, 6.0, 8.0, 10.0, 12.0, 14.0])",
+        "loaves = np.array([111, 126, 186, 222, 264, 308])",
+        "scores = []",
+        "for test_idx in np.array_split(np.arange(6), 3):",
+        "    train_idx = np.setdiff1d(np.arange(6), test_idx)",
+        "    m, b = np.polyfit(batches[train_idx], loaves[train_idx], 1)",
+        "    pred = m * batches[test_idx] + b",
+        "    scores.append(float(np.mean((loaves[test_idx] - pred) ** 2)))",
+        "print(\"mean MSE:\", round(float(np.mean(scores)), 2))"
+      ],
+      "parsonsDistractors": [
+        "    train_idx = np.arange(6)",
+        "    m, b = np.polyfit(batches[test_idx], loaves[test_idx], 1)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This 4-fold cross-validation runs without an error and prints a plausible\n  score — but one line quietly lets every fit cheat, so the printed estimate\n  is better than the truth. Find the line and fix it. When fixed, the script\n  prints the honest cross-validation estimate.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not\n# real deliveries. 20 routes: distance in km, driving time in minutes.\nkm = np.array([ 6.2, 15.5, 18.0,  3.7,  6.7, 26.2,  4.8,  6.2, 26.7, 18.5,\n               12.2, 15.8, 19.6,  9.9,  6.4, 22.7, 19.8, 15.8, 23.4, 16.7])\nminutes = np.array([21.1, 37.7, 51.6, 16.8, 17.4, 63.4, 20.0, 19.7, 61.4,\n                    51.0, 41.7, 44.1, 49.8, 34.5, 28.7, 58.3, 56.0, 49.9,\n                    60.2, 43.4])\n\nrng = np.random.default_rng(5)\nidx = rng.permutation(20)\nfolds = np.array_split(idx, 4)\n\nscores = []\nfor test_idx in folds:\n    train_idx = idx\n    m, b = np.polyfit(km[train_idx], minutes[train_idx], 1)\n    pred = m * km[test_idx] + b\n    scores.append(float(np.mean((minutes[test_idx] - pred) ** 2)))\n\nprint(\"mean test MSE:\", round(float(np.mean(scores)), 2))",
+      "testsSource": "def test_scores_exist():\n    assert \"scores\" in globals() and len(scores) == 4, \"keep the four folds and their four scores\"\n\ndef test_shuffle_unchanged():\n    assert [int(v) for v in idx[:4]] == [9, 18, 3, 7], (\n        \"keep the seeded shuffle and the folds unchanged — the bug is not there\"\n    )\n\ndef test_fits_never_see_their_fold():\n    assert abs(float(np.mean(scores)) - 19.42) < 0.05, (\n        \"each fold's fit must train WITHOUT the routes it is about to score; \"\n        \"a fit that has already seen its test fold scores it too kindly; \"\n        \"got \" + str(round(float(np.mean(scores)), 2))\n    )",
+      "hints": [
+        "Every round should train a different fit. Print `len(train_idx)` inside the loop — how many routes is each fit learning from? How many should it be?",
+        "The training rows must exclude the current fold: `train_idx = np.setdiff1d(idx, test_idx)`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not\n# real deliveries. 20 routes: distance in km, driving time in minutes.\nkm = np.array([ 6.2, 15.5, 18.0,  3.7,  6.7, 26.2,  4.8,  6.2, 26.7, 18.5,\n               12.2, 15.8, 19.6,  9.9,  6.4, 22.7, 19.8, 15.8, 23.4, 16.7])\nminutes = np.array([21.1, 37.7, 51.6, 16.8, 17.4, 63.4, 20.0, 19.7, 61.4,\n                    51.0, 41.7, 44.1, 49.8, 34.5, 28.7, 58.3, 56.0, 49.9,\n                    60.2, 43.4])\n\nrng = np.random.default_rng(5)\nidx = rng.permutation(20)\nfolds = np.array_split(idx, 4)\n\nscores = []\nfor test_idx in folds:\n    train_idx = np.setdiff1d(idx, test_idx)\n    m, b = np.polyfit(km[train_idx], minutes[train_idx], 1)\n    pred = m * km[test_idx] + b\n    scores.append(float(np.mean((minutes[test_idx] - pred) ** 2)))\n\nprint(\"mean test MSE:\", round(float(np.mean(scores)), 2))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>The 15 fields are used in order — folds come from\n  <code>np.array_split(np.arange(15), k)</code>, no shuffle — and each fold&#39;s fit trains\n  on every field outside that fold. Write <code>cv_score(k)</code> returning the mean of\n  the k held-out MSEs, reproducing this table — and behaving consistently\n  between its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">k</th>\n<th align=\"right\">cv_score(k)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">2</td>\n<td align=\"right\">0.360</td>\n</tr>\n<tr>\n<td align=\"right\">3</td>\n<td align=\"right\">0.150</td>\n</tr>\n<tr>\n<td align=\"right\">5</td>\n<td align=\"right\">0.096</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not a\n# real trial. 15 fields: fertilizer in kg per hectare, grain yield in tonnes.\nfert = np.array([43, 47, 73, 77, 79, 83, 85, 90, 93, 111, 126, 134, 146,\n                 152, 160])\ntonnes = np.array([3.55, 3.61, 3.99, 4.57, 4.57, 4.35, 5.34, 5.07, 4.47,\n                   5.1, 6.02, 6.26, 6.27, 7.14, 6.99])\n\ndef cv_score(k):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert cv_score(3) is not None, (\n        \"cv_score should return the mean held-out MSE — add a return statement\"\n    )\n\ndef test_two_folds():\n    assert abs(cv_score(2) - 0.360) < 0.005, (\n        \"cv_score(2) should be close to 0.360; got \"\n        + str(round(float(cv_score(2)), 4))\n    )\n\ndef test_three_folds():\n    assert abs(cv_score(3) - 0.150) < 0.005, (\n        \"cv_score(3) should be close to 0.150; got \"\n        + str(round(float(cv_score(3)), 4))\n    )\n\ndef test_five_folds():\n    assert abs(cv_score(5) - 0.096) < 0.005, (\n        \"cv_score(5) should be close to 0.096; got \"\n        + str(round(float(cv_score(5)), 4))\n    )\n\ndef test_between_rows():\n    assert abs(cv_score(4) - 0.106) < 0.005, (\n        \"k values between the table rows must follow the same procedure, not \"\n        \"a lookup of the printed rows; got \"\n        + str(round(float(cv_score(4)), 4))\n    )",
+      "hints": [
+        "The body is the example's loop with `k` folds instead of 5: split `np.arange(15)`, train on `np.setdiff1d` of the rest, collect one MSE per fold.",
+        "Fit with `np.polyfit(fert[train_idx], tonnes[train_idx], 1)`, score the held-out fold, and return `float(np.mean(scores))`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not a\n# real trial. 15 fields: fertilizer in kg per hectare, grain yield in tonnes.\nfert = np.array([43, 47, 73, 77, 79, 83, 85, 90, 93, 111, 126, 134, 146,\n                 152, 160])\ntonnes = np.array([3.55, 3.61, 3.99, 4.57, 4.57, 4.35, 5.34, 5.07, 4.47,\n                   5.1, 6.02, 6.26, 6.27, 7.14, 6.99])\n\ndef cv_score(k):\n    scores = []\n    for test_idx in np.array_split(np.arange(15), k):\n        train_idx = np.setdiff1d(np.arange(15), test_idx)\n        m, b = np.polyfit(fert[train_idx], tonnes[train_idx], 1)\n        pred = m * fert[test_idx] + b\n        scores.append(float(np.mean((tonnes[test_idx] - pred) ** 2)))\n    return float(np.mean(scores))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why can a single train/test split mislead you?",
+      "answer": "Its score depends on which rows happened to land in the test set. One lucky or unlucky draw can flatter or slander the model, and with one draw you cannot tell."
+    },
+    {
+      "prompt": "In 5-fold cross-validation, how many times is each row tested? How many times does it help train?",
+      "answer": "Tested exactly once — in the one round where its fold is held out. It helps train in the other four rounds."
+    },
+    {
+      "prompt": "What do the five fold scores give you that a single split cannot?",
+      "answer": "A mean to report AND a spread to read. Folds that agree make the mean trustworthy; folds that scatter warn that the estimate is shaky."
+    },
+    {
+      "prompt": "5-fold cross-validation on 30 rows: how many fits are trained, each on how many rows?",
+      "answer": "Five fits, each trained on 24 rows — the four folds outside the one being scored."
+    },
+    {
+      "prompt": "Does cross-validation hand you one final model?",
+      "answer": "No — it grades the procedure. After the folds have voted, refit the procedure on all the rows; that refit is the model you keep."
+    },
+    {
+      "prompt": "How is k-fold cross-validation different from a single train-test split?",
+      "answer": "It rotates the held-out set instead of drawing it once: every row gets scored exactly once by a fit that never saw it, so the estimate stops depending on one draw."
+    }
+  ],
+  "approachesHtml": "<p>The permutation-plus-<code>array_split</code> pattern above is exactly what library\nhelpers such as scikit-learn&#39;s <code>KFold(n_splits=5, shuffle=True)</code> do under the\nhood — the shuffle happens once, up front, never per fold.</p>\n<p>Push k to its limit and every fold is a single row — leave-one-out\ncross-validation, n fits each trained on n − 1 rows:</p>\n<pre><code class=\"language-python\">folds = np.array_split(rng.permutation(len(age)), len(age))\n</code></pre>\n<p>The loop body does not change. That is the sign of a well-shaped procedure:\nk is a dial, not a different algorithm.</p>\n"
+}

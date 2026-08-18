@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "02a37b52-bca3-4d3d-99f0-fda7d39b4e96",
+    "slug": "precision-recall",
+    "title": "Precision & Recall",
+    "concepts": [
+      "precision-recall"
+    ],
+    "prerequisites": [
+      "confusion-matrix"
+    ],
+    "practices": [
+      "confusion-matrix"
+    ],
+    "confusable_with": [
+      "classification-accuracy",
+      "roc-auc"
+    ],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 13
+  },
+  "explainerHtml": "<p>The confusion matrix left four counts on the table. <strong>Precision</strong> and\n<strong>recall</strong> are the two most useful questions you can ask of them. Both are\nabout the <strong>positive class</strong> — the thing you are hunting; here, defective\nparts.</p>\n<p><strong>Precision</strong> asks: <em>when the camera flags a part, how often is it right?</em>\nTake everything flagged — TP + FP — and see what share of it was truly\ndefective: precision = TP / (TP + FP). On a new 50-part batch, our camera\nflags 12 parts and 9 are real defects: precision is 9 of 12, or 0.75.\nPrecision is the trustworthiness of an alarm. When it is low, workers learn\nto ignore the flag.</p>\n<p><strong>Recall</strong> asks: <em>of all the truly defective parts, how many did we catch?</em>\nTake every real defect — TP + FN — and see what share got flagged:\nrecall = TP / (TP + FN). The batch holds 15 real defects and the camera\ncatches 9: recall is 9 of 15. Recall is coverage of the actual\nproblem. When it is low, bad parts ship.</p>\n<p>Same numerator, different denominator — that is the entire difference.\nPrecision divides the catches by the model&#39;s <em>claims</em>; recall divides them\nby the world&#39;s <em>defects</em>.</p>\n<p>The two pull against each other. Flag only on certainty and precision rises\nwhile recall falls; flag on any suspicion and recall rises while precision\ndrowns in false alarms. Which matters more is a question about costs, not\nabout math.</p>\n<p>Neither is accuracy. Accuracy — right calls out of all calls — counts the\neasy true negatives, so on a mostly-OK batch it can look superb while most\ndefects slip through. Precision and recall never touch TN: they grade the\nmodel only on the class you care about.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not a real\n# production line. The camera inspector on a 50-part batch: 1 = defective,\n# 0 = OK. 15 parts are truly defective. The camera flags 12 parts, and 9 of\n# those flags are right.\ny_true = np.array([0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0,\n                   1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0,\n                   0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\ny_pred = np.array([0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0,\n                   0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1,\n                   0, 0, 0, 0, 0, 0, 0, 0, 0, 1])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective and flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK but flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective but passed\n\nprint(\"TP:\", int(tp), \"FP:\", int(fp), \"FN:\", int(fn))\n\n# Precision: when the camera flags a part, how often is it right?\nprecision = tp / (tp + fp)\nprint(\"flagged:\", int(tp + fp), \"- truly defective among them:\", int(tp))\nprint(\"precision:\", round(float(precision), 2))\n\n# Recall: of all the truly defective parts, how many did it catch?\nrecall = tp / (tp + fn)\nprint(\"truly defective:\", int(tp + fn), \"- caught by the camera:\", int(tp))\nprint(\"recall:\", round(float(recall), 2))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "15 parts are truly defective; the camera flags 12 and gets 9 of those right. What will the last line print?",
+    "choices": [
+      "recall: 0.75",
+      "recall: 0.6",
+      "recall: 0.82"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The cell counts for a fresh 20-part batch are done. Compute both metrics\n  from them: <code>precision</code> (how trustworthy a flag is) and <code>recall</code> (how many\n  of the real defects were caught).</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — a fresh 20-part batch, same inspector.\ny_true = np.array([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0])\ny_pred = np.array([0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective and flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK but flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective but passed\n\n# Compute both metrics from the counts above.\n# precision = ...\n# recall = ...",
+      "testsSource": "def test_metrics_defined():\n    assert \"precision\" in globals(), \"define a variable named precision\"\n    assert \"recall\" in globals(), \"define a variable named recall\"\n\ndef test_precision_value():\n    assert \"precision\" in globals(), \"define a variable named precision\"\n    assert abs(float(precision) - 0.8) < 0.001, (\n        \"precision divides the catches by everything FLAGGED: tp / (tp + fp); \"\n        \"got \" + repr(round(float(precision), 4))\n    )\n\ndef test_recall_value():\n    assert \"recall\" in globals(), \"define a variable named recall\"\n    assert abs(float(recall) - 0.5714) < 0.001, (\n        \"recall divides the catches by everything TRULY DEFECTIVE: \"\n        \"tp / (tp + fn); got \" + repr(round(float(recall), 4))\n    )",
+      "hints": [
+        "Both metrics share the numerator `tp`. Precision asks about the flags, recall asks about the defects — the denominator is the only difference.",
+        "precision = tp / (tp + fp); recall = tp / (tp + fn). Plain division is enough — the counts are already numbers."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — a fresh 20-part batch, same inspector.\ny_true = np.array([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0])\ny_pred = np.array([0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0])\n\ntp = np.sum((y_true == 1) & (y_pred == 1))   # defective and flagged\nfp = np.sum((y_true == 0) & (y_pred == 1))   # OK but flagged\nfn = np.sum((y_true == 1) & (y_pred == 0))   # defective but passed\n\n# Compute both metrics from the counts above.\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that computes precision and recall for a\n  10-part batch and prints both, rounded to two decimals. Two of the offered\n  lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_metrics_defined():\n    assert \"precision\" in globals(), \"define a variable named precision\"\n    assert \"recall\" in globals(), \"define a variable named recall\"\n\ndef test_precision_of_flags():\n    assert \"precision\" in globals(), \"define a variable named precision\"\n    assert abs(float(precision) - 0.75) < 0.001, (\n        \"precision = the catches divided by ALL FLAGGED parts \"\n        \"(y_pred == 1); got \" + repr(round(float(precision), 4))\n    )\n\ndef test_recall_of_defects():\n    assert \"recall\" in globals(), \"define a variable named recall\"\n    assert abs(float(recall) - 0.6) < 0.001, (\n        \"recall = the catches divided by ALL TRULY DEFECTIVE parts \"\n        \"(y_true == 1); got \" + repr(round(float(recall), 4))\n    )",
+      "hints": [
+        "Arrays first, then the catch count, then the two ratios, then the print — nothing can divide before `tp` exists.",
+        "Precision divides by the flagged parts, `np.sum(y_pred == 1)`; recall divides by the truly defective ones, `np.sum(y_true == 1)`. Two offered lines have those denominators backwards."
+      ],
+      "solution": "import numpy as np\ny_true = np.array([1, 1, 0, 1, 0, 0, 1, 0, 1, 0])\ny_pred = np.array([1, 0, 0, 1, 1, 0, 1, 0, 0, 0])\ntp = np.sum((y_true == 1) & (y_pred == 1))\nprecision = tp / np.sum(y_pred == 1)\nrecall = tp / np.sum(y_true == 1)\nprint(\"precision:\", round(float(precision), 2), \"recall:\", round(float(recall), 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "y_true = np.array([1, 1, 0, 1, 0, 0, 1, 0, 1, 0])",
+        "y_pred = np.array([1, 0, 0, 1, 1, 0, 1, 0, 0, 0])",
+        "tp = np.sum((y_true == 1) & (y_pred == 1))",
+        "precision = tp / np.sum(y_pred == 1)",
+        "recall = tp / np.sum(y_true == 1)",
+        "print(\"precision:\", round(float(precision), 2), \"recall:\", round(float(recall), 2))"
+      ],
+      "parsonsDistractors": [
+        "precision = tp / np.sum(y_true == 1)",
+        "recall = tp / np.sum(y_pred == 1)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This end-of-shift summary runs and prints both metrics — but they come out\n  identical, and the auditor knows that is wrong: the camera missed far more\n  defects than it false-alarmed. ONE line has a copy-paste bug. Find it and\n  fix it.</p>\n",
+      "seed": "# End-of-shift audit counts for the camera inspector\n# (synthetic-but-realistic, from a 23-part batch).\ntp = 12   # defective and flagged\nfp = 3    # OK but flagged\nfn = 8    # defective but passed\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fp)\nprint(\"precision:\", round(float(precision), 3))\nprint(\"recall:\", round(float(recall), 3))",
+      "testsSource": "def test_precision_unchanged():\n    assert \"precision\" in globals(), \"keep a variable named precision\"\n    assert abs(float(precision) - 0.8) < 0.001, (\n        \"the precision line was already correct — put it back: tp / (tp + fp); \"\n        \"got \" + repr(round(float(precision), 4))\n    )\n\ndef test_recall_fixed():\n    assert \"recall\" in globals(), \"keep a variable named recall\"\n    assert abs(float(recall) - 0.6) < 0.001, (\n        \"recall should divide by the truly defective parts: tp / (tp + fn); \"\n        \"got \" + repr(round(float(recall), 4))\n    )",
+      "hints": [
+        "With 8 missed defects against 3 false alarms, the two printed numbers cannot match — recall must come out below precision here.",
+        "Recall's denominator is tp + fn, the truly defective parts. Check which pair each ratio line actually uses."
+      ],
+      "solution": "# End-of-shift audit counts for the camera inspector\n# (synthetic-but-realistic, from a 23-part batch).\ntp = 12   # defective and flagged\nfp = 3    # OK but flagged\nfn = 8    # defective but passed\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nprint(\"precision:\", round(float(precision), 3))\nprint(\"recall:\", round(float(recall), 3))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>precision_recall(tp, fp, fn)</code> that returns the pair\n  <code>(precision, recall)</code> — and behaves consistently between and beyond the\n  rows of this table:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">tp</th>\n<th align=\"right\">fp</th>\n<th align=\"right\">fn</th>\n<th align=\"right\">precision</th>\n<th align=\"right\">recall</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">9</td>\n<td align=\"right\">3</td>\n<td align=\"right\">6</td>\n<td align=\"right\">0.75</td>\n<td align=\"right\">0.6</td>\n</tr>\n<tr>\n<td align=\"right\">8</td>\n<td align=\"right\">8</td>\n<td align=\"right\">2</td>\n<td align=\"right\">0.5</td>\n<td align=\"right\">0.8</td>\n</tr>\n<tr>\n<td align=\"right\">12</td>\n<td align=\"right\">4</td>\n<td align=\"right\">0</td>\n<td align=\"right\">0.75</td>\n<td align=\"right\">1.0</td>\n</tr>\n</tbody></table>\n",
+      "seed": "def precision_recall(tp, fp, fn):\n    ...",
+      "testsSource": "def test_returns_a_pair():\n    result = precision_recall(9, 3, 6)\n    assert result is not None, (\n        \"precision_recall returned None — add a return statement that returns \"\n        \"(precision, recall)\"\n    )\n    assert len(result) == 2, (\n        \"precision_recall should return two values: (precision, recall)\"\n    )\n\ndef test_first_row():\n    p, r = precision_recall(9, 3, 6)\n    assert abs(float(p) - 0.75) < 0.005 and abs(float(r) - 0.6) < 0.005, (\n        \"precision_recall(9, 3, 6) should give (0.75, 0.6); got (\"\n        + repr(round(float(p), 4)) + \", \" + repr(round(float(r), 4)) + \")\"\n    )\n\ndef test_second_row():\n    p, r = precision_recall(8, 8, 2)\n    assert abs(float(p) - 0.5) < 0.005 and abs(float(r) - 0.8) < 0.005, (\n        \"precision_recall(8, 8, 2) should give (0.5, 0.8); got (\"\n        + repr(round(float(p), 4)) + \", \" + repr(round(float(r), 4)) + \")\"\n    )\n\ndef test_third_row():\n    p, r = precision_recall(12, 4, 0)\n    assert abs(float(p) - 0.75) < 0.005 and abs(float(r) - 1.0) < 0.005, (\n        \"precision_recall(12, 4, 0) should give (0.75, 1.0); got (\"\n        + repr(round(float(p), 4)) + \", \" + repr(round(float(r), 4)) + \")\"\n    )\n\ndef test_between_rows():\n    p, r = precision_recall(6, 2, 6)\n    assert abs(float(p) - 0.75) < 0.005 and abs(float(r) - 0.5) < 0.005, (\n        \"counts between the rows follow the same two formulas — compute them, \"\n        \"don't look them up; got (\"\n        + repr(round(float(p), 4)) + \", \" + repr(round(float(r), 4)) + \")\"\n    )",
+      "hints": [
+        "The table rows are just the two formulas at work: precision = tp / (tp + fp), recall = tp / (tp + fn).",
+        "Return the two values as a tuple: `return precision, recall`."
+      ],
+      "solution": "def precision_recall(tp, fp, fn):\n    precision = tp / (tp + fp)\n    recall = tp / (tp + fn)\n    return precision, recall"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What question does precision answer, in plain words?",
+      "answer": "When the model flags something, how often is it right? The catches divided by everything flagged: TP / (TP + FP)."
+    },
+    {
+      "prompt": "What question does recall answer, in plain words?",
+      "answer": "Of all the real positives out in the world, how many did the model catch? TP / (TP + FN)."
+    },
+    {
+      "prompt": "Precision and recall share a numerator. What is the entire difference between them?",
+      "answer": "The denominator. Precision divides by the model's claims (TP + FP); recall divides by the world's actual positives (TP + FN)."
+    },
+    {
+      "prompt": "The camera is retuned to flag only parts it is extremely sure about. What happens to each metric?",
+      "answer": "Precision rises — the rare flags are almost always right. Recall falls — hesitant flags disappear, so more real defects slip through."
+    },
+    {
+      "prompt": "Why can accuracy look excellent while recall is terrible on a mostly-OK batch?",
+      "answer": "Accuracy counts the easy true negatives and they dominate a mostly-OK batch. Recall ignores TN entirely — 41 right calls out of 50 can coexist with 6 of 15 defects missed."
+    },
+    {
+      "prompt": "Neither precision nor recall uses TN. Why is that a feature rather than a gap?",
+      "answer": "They grade the model only on the class being hunted, so the mountain of easy correctly-passed parts cannot pad the score."
+    }
+  ],
+  "approachesHtml": "<p>Precision has an edge case the formula hides: a camera that flags nothing has\nTP + FP = 0, and 0 / 0 is not a number. What happens then depends on the\ntypes doing the division — with plain Python ints you get a\n<code>ZeroDivisionError</code>; with NumPy integer scalars you get <code>nan</code> and a runtime\nwarning instead of a crash. Libraries paper over the same hole with options\nlike a <code>zero_division</code> argument. When you compute precision by hand, decide\nwhat a no-flags shift should report <em>before</em> the types decide for you.</p>\n"
+}

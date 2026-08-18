@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Overfitting showed one model failing on one dataset." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/bias-variance/" />
+    <title>Bias and Variance — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Bias and Variance</h1><section class="explainer prose"><p>Overfitting showed one model failing on one dataset. Bias and variance ask a
+sharper question: if you could collect the dataset again — same underlying
+curve, fresh noise — would the model give the same answer?</p>
+<p>The example does exactly that, 100 times. Because the data is synthetic, the
+true curve is known, so we can <strong>resample</strong>: keep the true values, add fresh
+noise, refit, and each time ask both models the same question — what is the
+score at 6.5 practice hours?</p>
+<p>Two numbers summarize the pile of 100 answers. <strong>Bias</strong> is how far the average
+answer sits from the true value — the error a model keeps even with unlimited
+retries, because its shape is too rigid to follow the curve. <strong>Variance</strong> is
+the <strong>spread</strong> of the answers, measured as their standard deviation — the
+typical distance of one answer from the average answer. It says how much the
+model flinches when the noise changes.</p>
+<p>The straight line averages 60.7 against a true value of 70.6, with spread 1.7.
+It is reliably wrong: too rigid to bend, so fresh noise barely moves it, but
+the miss is built in. The degree-9 curve averages 71.4 — almost no bias — with
+spread 4.4: right on average, wrong in any particular run, because it bends
+toward whichever noise it happened to see. That is the <strong>tradeoff</strong>: bend
+budget buys off bias and pays in variance.</p>
+<p>You only ever collect one real dataset — one draw from this pile. The spread
+is invisible in it, yet still real: it is the part of your model&#39;s answer that
+would have come out different on a different sample. Overfitting, from the
+last page, is what high variance looks like from the inside of a single
+dataset.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline for this lesson: practice
+# hours vs skill score (points). y_true holds the TRUE curve's value at each
+# x - knowable only because the data is synthetic. true_at_65 is the same
+# generating formula evaluated at x = 6.5, computed offline.
+x = np.arange(1.0, 13.0)
+y_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,
+                   70.2, 67.0, 62.2, 55.6])
+true_at_65 = 70.6
+
+# Resample 100 times: same true curve, fresh noise each round. Fit both
+# models on the SAME noisy dataset, ask each for its answer at x = 6.5.
+rng = np.random.default_rng(3)
+preds_1, preds_9 = [], []
+for _ in range(100):
+    y = y_true + rng.normal(0, 6.0, y_true.size)
+    preds_1.append(np.polyval(np.polyfit(x, y, 1), 6.5))
+    preds_9.append(np.polyval(np.polyfit(x, y, 9), 6.5))
+
+# One resample's fits, for the plot (the loop's last dataset).
+c1, c9 = np.polyfit(x, y, 1), np.polyfit(x, y, 9)
+curve = np.linspace(1.0, 12.0, 120)
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([x, y]).tolist(),
+    &quot;lines&quot;: [
+        {&quot;m&quot;: float(c1[0]), &quot;b&quot;: float(c1[1]), &quot;label&quot;: &quot;degree 1 (one resample)&quot;},
+        {&quot;points&quot;: np.column_stack([curve, np.polyval(c9, curve)]).tolist(),
+         &quot;label&quot;: &quot;degree 9 (one resample)&quot;},
+    ],
+    &quot;xlabel&quot;: &quot;practice hours&quot;,
+    &quot;ylabel&quot;: &quot;skill score (points)&quot;,
+})
+
+print(&quot;true value at x = 6.5:&quot;, true_at_65)
+print(&quot;degree 1: average answer&quot;, round(np.mean(preds_1), 1),
+      &quot;| spread&quot;, round(np.std(preds_1), 1))
+print(&quot;degree 9: average answer&quot;, round(np.mean(preds_9), 1),
+      &quot;| spread&quot;, round(np.std(preds_9), 1))</code></pre></section></article></main></div>
+  </body>
+</html>

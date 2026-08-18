@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="MSE has awkward units and no fixed scale — is 1454 good? Terrible? R-squared answers by comparison against the laziest possible model." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/r-squared/" />
+    <title>R-squared — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">R-squared</h1><section class="explainer prose"><p>MSE has awkward units and no fixed scale — is 1454 good? Terrible?
+<strong>R-squared</strong> answers by comparison against the laziest possible model.</p>
+<p>That baseline ignores the input entirely and predicts the <strong>mean</strong> price (add
+all prices, divide by the count) for every home. Any line worth drawing
+should miss by less than that.</p>
+<p>Measure both the same way. <strong>ss_res</strong> — the sum of squared residuals — is the
+line&#39;s total squared miss: each home&#39;s residual (actual minus predicted),
+squared, then added up. <strong>ss_tot</strong> is the same total for the baseline: each
+price&#39;s distance from the mean price, squared, then added up — which doubles
+as a measure of how spread out the prices are on their own. Then:</p>
+<p>R-squared = 1 − ss_res / ss_tot</p>
+<p>The ratio ss_res / ss_tot is the fraction of the baseline&#39;s squared miss that
+your line still makes. Subtracting it from 1 flips that into &quot;how much of the
+spread the line accounts for&quot;. In the example below the ratio comes out at
+0.093 — the line keeps only about 93 of every 1000 parts of squared miss the
+mean-baseline had — so R-squared is 0.907.</p>
+<p>The scale: 1.0 means the line passes through every point (ss_res is zero). 0
+means no better than predicting the mean. Below 0 is possible — a bad enough
+line misses by more than the baseline does.</p>
+<p>Two cautions. R-squared compares against one lazy baseline, nothing more — a
+high value does not mean the line is the right shape, so still look at the
+residuals. And it makes no difference whether you build it from sums or means
+of squared misses: the divide-by-count cancels in the ratio.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — the same 14
+# homes as the mean-squared-error page. Sizes in square metres, prices in
+# thousands of dollars.
+size = np.array([ 50,  61,  70,  76,  78, 109, 144,
+                 147, 150, 153, 164, 165, 190, 201])
+price = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,
+                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])
+
+m, b = np.polyfit(size, price, 1)
+predicted = m * size + b
+
+# The laziest baseline: ignore size, quote the mean price for every home.
+baseline = np.mean(price)
+
+ss_res = np.sum((price - predicted) ** 2)  # line's total squared miss
+ss_tot = np.sum((price - baseline) ** 2)   # baseline's total squared miss
+print(&quot;line total squared miss:&quot;, round(ss_res, 1))
+print(&quot;baseline total squared miss:&quot;, round(ss_tot, 1))
+
+r2 = 1 - ss_res / ss_tot
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([size, price]).tolist(),
+    &quot;lines&quot;: [{&quot;m&quot;: float(m), &quot;b&quot;: float(b), &quot;label&quot;: &quot;fit&quot;},
+              {&quot;m&quot;: 0.0, &quot;b&quot;: float(baseline), &quot;label&quot;: &quot;mean baseline&quot;}],
+    &quot;xlabel&quot;: &quot;size (m²)&quot;,
+    &quot;ylabel&quot;: &quot;price ($k)&quot;,
+})
+print(&quot;R-squared:&quot;, round(r2, 3))</code></pre></section></article></main></div>
+  </body>
+</html>

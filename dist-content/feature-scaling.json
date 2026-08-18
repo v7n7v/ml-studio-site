@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "uuid": "dedfccf4-0f8a-46e4-a47d-db578400da96",
+    "slug": "feature-scaling",
+    "title": "Feature Scaling",
+    "concepts": [
+      "feature-scaling"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "feature-scaling"
+    ],
+    "confusable_with": [],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 14
+  },
+  "explainerHtml": "<p>Real features rarely share a scale. In the example below, years of experience\nruns 1 to 15 while salary runs 46,000 to 124,000 dollars. Any method that\ncombines features — a distance between two people, a weighted sum in a linear\nmodel — is then dominated by salary, not because it matters more but because\nits numbers are bigger.</p>\n<p><strong>Standardizing</strong> puts every feature on the same footing. For each feature,\nsubtract its <strong>mean</strong> — the ordinary average, the feature&#39;s centre — then\ndivide by its <strong>standard deviation</strong> — the typical distance of entries from\nthat average. Each value becomes a <strong>z-score</strong> — plain practice: how many\ntypical steps above or below average it sits. A z of 0 is exactly average, +2\nis unusually high, -1 is somewhat low.</p>\n<p>After standardizing, every feature has mean 0 and standard deviation 1, so\none unit finally means the same thing in every column: one typical step for\nthat feature.</p>\n<p>Two things standardizing does not do. It does not change the shape of the\ndata — the largest value stays the largest and gaps keep their proportions;\nthe axis is only shifted and stretched. And it does not make bad data good —\na typo of 999 years is still an outlier, just measured in typical steps now.</p>\n<p>The example scales both features, printing means and standard deviations\nbefore and after, then asks a practical question: where does a salary of\n150,000 sit? Next to raw dollar figures the number is unreadable; in scaled\nunits it lands just under three typical steps above average.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not payroll\n# records. Two features for 12 people: years of experience, and annual\n# salary in dollars.\nyears = np.array([1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14, 15])\nsalary = np.array([46000, 52000, 57000, 63000, 68000, 74000,\n                   79000, 86000, 94000, 103000, 114000, 124000])\n\n# Before: the two features live on wildly different scales.\nprint(\"years  mean:\", round(float(np.mean(years)), 1), \" std:\", round(float(np.std(years)), 1))\nprint(\"salary mean:\", round(float(np.mean(salary)), 1), \" std:\", round(float(np.std(salary)), 1))\n\n# Standardize each feature: subtract its mean, divide by its standard\n# deviation. Every value becomes \"typical steps from average\".\nyears_z = (years - np.mean(years)) / np.std(years)\nsalary_z = (salary - np.mean(salary)) / np.std(salary)\n\n# After: mean 0 and std 1 for both. (+ 0 folds a floating-point \"-0.0\",\n# which rounding can leave behind, into plain 0.0.)\nprint(\"scaled years  mean:\", round(float(np.mean(years_z)), 1) + 0, \" std:\", round(float(np.std(years_z)), 1))\nprint(\"scaled salary mean:\", round(float(np.mean(salary_z)), 1) + 0, \" std:\", round(float(np.std(salary_z)), 1))\n\n# Where does a new 150000-dollar salary sit, in scaled units?\nz = (150000 - np.mean(salary)) / np.std(salary)\nprint(\"salary 150000 in scaled units:\", round(float(z), 2))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "salary 150000 in scaled units: 70000.0",
+      "salary 150000 in scaled units: 6.3",
+      "salary 150000 in scaled units: 2.94"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The mean and standard deviation are computed — the last step is missing.\n  Standardize <code>ms</code> — subtract <code>mu</code>, divide by <code>sigma</code> — and store the result\n  in a variable named <code>scaled</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: response times\n# in milliseconds for 8 requests to a small web service.\nms = np.array([120.0, 340.0, 95.0, 210.0, 155.0, 480.0, 260.0, 180.0])\n\nmu = float(np.mean(ms))\nsigma = float(np.std(ms))\n\n# Last step: standardize ms into a variable named scaled.\n# scaled = ...",
+      "testsSource": "def test_scaled_defined():\n    assert \"scaled\" in globals(), \"define a variable named scaled\"\n\ndef test_scaled_mean_zero():\n    assert abs(float(np.mean(scaled))) < 0.001, (\n        \"after standardizing, the mean should be 0; got \"\n        + repr(round(float(np.mean(scaled)), 3))\n    )\n\ndef test_scaled_std_one():\n    assert abs(float(np.std(scaled)) - 1.0) < 0.001, (\n        \"after standardizing, the standard deviation should be 1; got \"\n        + repr(round(float(np.std(scaled)), 3))\n    )\n\ndef test_first_request():\n    assert abs(float(scaled[0]) - (-0.9201)) < 0.001, (\n        \"scaled[0] should be (ms[0] - mu) / sigma; got \"\n        + repr(round(float(scaled[0]), 4))\n    )",
+      "hints": [
+        "Standardizing is one arithmetic line on the whole array: take ms, subtract mu, then divide the result by sigma.",
+        "Watch the parentheses: (ms - mu) / sigma. Without them, Python divides mu by sigma first."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: response times\n# in milliseconds for 8 requests to a small web service.\nms = np.array([120.0, 340.0, 95.0, 210.0, 155.0, 480.0, 260.0, 180.0])\n\nmu = float(np.mean(ms))\nsigma = float(np.std(ms))\n\n# Last step: standardize ms into a variable named scaled.\nscaled = (ms - mu) / sigma"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that standardizes six package weights and\n  prints the first weight&#39;s z-score rounded to two decimals. Two of the\n  offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_sigma_is_the_std():\n    assert \"sigma\" in globals(), \"the script should compute sigma\"\n    assert abs(float(sigma) - 10.093) < 0.01, (\n        \"sigma should be the standard deviation of weights, not any other \"\n        \"measure of spread; got \" + repr(round(float(sigma), 3))\n    )\n\ndef test_first_z_score():\n    assert \"weights_z\" in globals(), \"the script should compute weights_z\"\n    assert abs(float(weights_z[0]) - (-0.923)) < 0.01, (\n        \"weights_z should be (weights - mu) / sigma; its first entry is off; \"\n        \"got \" + repr(round(float(weights_z[0]), 3))\n    )",
+      "hints": [
+        "Import, then data, then mu and sigma, then the scaled array, then the print — nothing can standardize before both mu and sigma exist.",
+        "The spread that standardizing divides by is np.std, and the subtraction needs parentheses: (weights - mu) / sigma."
+      ],
+      "solution": "import numpy as np\nweights = np.array([61.0, 74.5, 58.2, 89.1, 67.8, 71.3])\nmu = float(np.mean(weights))\nsigma = float(np.std(weights))\nweights_z = (weights - mu) / sigma\nprint(\"first weight scaled:\", round(float(weights_z[0]), 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "weights = np.array([61.0, 74.5, 58.2, 89.1, 67.8, 71.3])",
+        "mu = float(np.mean(weights))",
+        "sigma = float(np.std(weights))",
+        "weights_z = (weights - mu) / sigma",
+        "print(\"first weight scaled:\", round(float(weights_z[0]), 2))"
+      ],
+      "parsonsDistractors": [
+        "sigma = float(np.max(weights) - np.min(weights))",
+        "weights_z = weights - mu / sigma"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script standardizes two apartment features. It runs without error, but\n  one printed std is wildly wrong — find the planted line and fix it. When\n  fixed, both scaled features have a standard deviation of 1.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: 8 apartments —\n# floor area in square metres, and yearly heating cost in dollars.\narea = np.array([34.0, 52.0, 61.0, 48.0, 75.0, 90.0, 41.0, 67.0])\ncost = np.array([820.0, 1150.0, 1370.0, 990.0, 1620.0, 1980.0, 900.0, 1440.0])\n\narea_z = (area - np.mean(area)) / np.std(area)\ncost_z = (cost - np.mean(cost)) / np.std(area)\n\nprint(\"area_z std:\", round(float(np.std(area_z)), 2))\nprint(\"cost_z std:\", round(float(np.std(cost_z)), 2))",
+      "testsSource": "def test_area_z_untouched():\n    assert abs(float(np.std(area_z)) - 1.0) < 0.001, (\n        \"area_z was already correct — the bug is in the cost_z line\"\n    )\n\ndef test_cost_z_std_one():\n    assert abs(float(np.std(cost_z)) - 1.0) < 0.001, (\n        \"cost_z should have std 1 after standardizing; got \"\n        + repr(round(float(np.std(cost_z)), 2))\n        + \" — each feature must be divided by its own spread\"\n    )\n\ndef test_cost_z_mean_zero():\n    assert abs(float(np.mean(cost_z))) < 0.001, (\n        \"cost_z should keep mean 0 — standardize cost with cost's own mean and std\"\n    )",
+      "hints": [
+        "Only one of the two printed numbers is wrong. Start from cost_z and read its line right to left.",
+        "cost is being divided by np.std(area). Each feature is standardized by its own mean and its own std."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: 8 apartments —\n# floor area in square metres, and yearly heating cost in dollars.\narea = np.array([34.0, 52.0, 61.0, 48.0, 75.0, 90.0, 41.0, 67.0])\ncost = np.array([820.0, 1150.0, 1370.0, 990.0, 1620.0, 1980.0, 900.0, 1440.0])\n\narea_z = (area - np.mean(area)) / np.std(area)\ncost_z = (cost - np.mean(cost)) / np.std(cost)\n\nprint(\"area_z std:\", round(float(np.std(area_z)), 2))\nprint(\"cost_z std:\", round(float(np.std(cost_z)), 2))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>A colleague standardized a set of exam scores, then left only this table\n  behind. Write a function <code>standardize_score(score)</code> that reproduces it —\n  and behaves consistently between and beyond its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">score</th>\n<th align=\"right\">standardize_score(score)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">42</td>\n<td align=\"right\">-1.0</td>\n</tr>\n<tr>\n<td align=\"right\">50</td>\n<td align=\"right\">0.0</td>\n</tr>\n<tr>\n<td align=\"right\">66</td>\n<td align=\"right\">2.0</td>\n</tr>\n</tbody></table>\n",
+      "seed": "def standardize_score(score):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    result = standardize_score(50)\n    assert result is not None, (\n        \"standardize_score returned None — add a return statement that sends \"\n        \"the z-score back\"\n    )\n\ndef test_score_42():\n    r = standardize_score(42)\n    assert r is not None, \"standardize_score returned None — add a return statement\"\n    assert abs(float(r) - (-1.0)) < 0.01, (\n        \"standardize_score(42) should be -1.0; got \" + repr(round(float(r), 3))\n    )\n\ndef test_score_50():\n    r = standardize_score(50)\n    assert r is not None, \"standardize_score returned None — add a return statement\"\n    assert abs(float(r) - 0.0) < 0.01, (\n        \"standardize_score(50) should be 0.0; got \" + repr(round(float(r), 3))\n    )\n\ndef test_score_66():\n    r = standardize_score(66)\n    assert r is not None, \"standardize_score returned None — add a return statement\"\n    assert abs(float(r) - 2.0) < 0.01, (\n        \"standardize_score(66) should be 2.0; got \" + repr(round(float(r), 3))\n    )\n\ndef test_between_rows():\n    r = standardize_score(58)\n    assert r is not None, \"standardize_score returned None — add a return statement\"\n    assert abs(float(r) - 1.0) < 0.01, (\n        \"scores between the rows must follow the same rule — one subtraction \"\n        \"and one division, not a lookup table; got \" + repr(round(float(r), 3))\n    )",
+      "hints": [
+        "Read the table like a scaling problem: which score sits exactly at the average? How many points does one unit of z represent?",
+        "z is 0 at score 50, and 66 sits two units above, so one unit is (66 - 50) / 2 = 8 points. Return (score - 50) / 8."
+      ],
+      "solution": "# Recover the rule from the table: z is 0 at score 50, and 66 sits two\n# units above it, so one unit of z is (66 - 50) / 2 = 8 points.\nmu = 50.0\nsigma = (66.0 - 50.0) / 2.0\n\ndef standardize_score(score):\n    return (score - mu) / sigma"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why do wildly different feature scales cause trouble?",
+      "answer": "Anything that combines features — a distance, a weighted sum — is dominated by the feature with the biggest numbers, regardless of which feature actually matters."
+    },
+    {
+      "prompt": "Standardizing uses two numbers per feature. Which two, and what does each do?",
+      "answer": "The mean recentres the feature so average becomes 0; the standard deviation rescales it so one typical step from average becomes 1."
+    },
+    {
+      "prompt": "What is a standard deviation, in one plain sentence?",
+      "answer": "The typical distance of a feature's entries from their mean."
+    },
+    {
+      "prompt": "What does a z-score of -2 mean in plain terms?",
+      "answer": "That value sits two typical steps below the feature's average — unusually low."
+    },
+    {
+      "prompt": "After standardizing, what are a feature's mean and standard deviation?",
+      "answer": "Mean 0 and standard deviation 1 — floating point may leave a hair of dust around 0, which rounding tidies away."
+    },
+    {
+      "prompt": "Does standardizing change which entry is the largest?",
+      "answer": "No. Subtracting a constant and dividing by a positive constant keep the order; the axis is only shifted and stretched."
+    }
+  ],
+  "approachesHtml": "<p>Standardizing is not the only scaler. <strong>Min-max scaling</strong> maps a feature onto\nthe 0-to-1 range instead — subtract the minimum, divide by the full spread:</p>\n<pre><code class=\"language-python\">lo, hi = float(np.min(salary)), float(np.max(salary))\nsalary_01 = (salary - lo) / (hi - lo)\n</code></pre>\n<p>The smallest salary becomes exactly 0.0 and the largest exactly 1.0. Choose\nmin-max when a bounded range is the point (pixel intensities, screen\npositions). Prefer standardization when outliers are possible: one extreme\nvalue squashes everything else into a sliver of the 0-to-1 range, while\nz-scores keep the middle of the data spread out and readable.</p>\n"
+}

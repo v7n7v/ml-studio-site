@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A model that scores emails does not, by itself, decide anything." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/classification-threshold/" />
+    <title>Classification Threshold — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Classification Threshold</h1><section class="explainer prose"><p>A model that scores emails does not, by itself, decide anything. It hands each
+email a number — here between 0 and 1 — and the decision comes from a
+<strong>threshold</strong>: the cutoff score at or above which you act. <code>score &gt;= 0.5</code> is a
+rule you chose, not something the model knows.</p>
+<p>Move the cutoff and you trade one mistake for another. Set it low and you catch
+nearly every spam — the <strong>true positives</strong>, spam correctly flagged — but you
+also drag in legitimate mail: <strong>false alarms</strong> (in the jargon, false
+positives). Set it high and the false alarms vanish, but real spam slips
+through: the <strong>misses</strong> (false negatives). The example prints all three counts
+at three cutoffs so you can watch the trade happen: same model, same twenty
+scores, three different filters.</p>
+<p>In precision-recall language: lowering the threshold raises <strong>recall</strong> (of the
+8 actual spam, how many you caught) and usually lowers <strong>precision</strong> (of
+everything you flagged, how much really was spam). No threshold improves both
+at once; the dial only chooses the mix.</p>
+<p>So which cutoff is right? That is not a modelling question. It depends on what
+each mistake costs — deleting a job offer is worse than reading one advert. A
+spam filter, a tumour screen and a fraud alarm could share the same scoring
+model and still need three very different thresholds. The default of 0.5 is
+nothing but a habit.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson - not real emails.
+# A filter scored 20 emails between 0 and 1; label 1 = actually spam.
+score = np.array([0.75, 0.79, 0.41, 0.72, 0.51, 0.63, 0.86, 0.68, 0.08, 0.45,
+                  0.29, 0.19, 0.18, 0.46, 0.27, 0.10, 0.26, 0.24, 0.52, 0.28])
+label = np.array([1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+
+# Same scores, three different cutoffs - watch the trade.
+for t in [0.3, 0.5, 0.7]:
+    flagged = score &gt;= t
+    caught = int(np.sum(flagged &amp; (label == 1)))
+    false_alarms = int(np.sum(flagged &amp; (label == 0)))
+    missed = int(np.sum(~flagged &amp; (label == 1)))
+    print(&quot;threshold&quot;, t, &quot;-&gt; caught&quot;, caught, &quot;of&quot;, caught + missed,
+          &quot;spam; false alarms:&quot;, false_alarms)</code></pre></section></article></main></div>
+  </body>
+</html>

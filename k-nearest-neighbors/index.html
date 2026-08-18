@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="k-nearest-neighbors (kNN) classifies a new point by proximity alone: measure the distance from the new point to every labeled example, keep the k closest" />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/k-nearest-neighbors/" />
+    <title>k-Nearest Neighbors — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">k-Nearest Neighbors</h1><section class="explainer prose"><p>k-nearest-neighbors (kNN) classifies a new point by proximity alone: measure
+the distance from the new point to every labeled example, keep the k closest —
+the neighbors — and let them vote. The majority label wins. That is the whole
+algorithm.</p>
+<p>There is no fitting step. Linear regression boiled its data down to two
+numbers; kNN keeps the entire labeled dataset and does all of its work at
+prediction time. The stored examples are the model.</p>
+<p>The distance is <strong>Euclidean distance</strong> — the straight-line gap between two
+points: subtract the features, square each difference, add them up, take the
+square root. In code that is one line, and <code>np.argsort</code> (which returns the
+indices that would sort an array — so its first k entries are the positions of
+the k smallest distances) turns those distances into a ranked list of
+neighbors.</p>
+<p>Because distance adds feature differences together, units matter. A feature
+measured in hundreds drowns out one measured in ones before the vote even
+starts — which is why feature scaling is a prerequisite here. The two petal
+measurements below already share a scale, so they can be used as they are.</p>
+<p><strong>k</strong> is a dial you choose. k=1 trusts a single neighbor and inherits its
+noise; a very large k drifts toward whatever label is most common overall,
+ignoring the query. Odd values avoid tied votes between two classes. In the
+example, the single closest flower is a meadow iris, but the five-neighbor
+vote goes 3 to 2 the other way — exactly the disagreement k exists to settle.</p>
+<p>Do not confuse this with k-means: there, k counts clusters in unlabeled data.
+Here, k counts labeled voters.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic measurements, generated for this lesson — not a
+# real botanical survey. 16 irises from two garden beds: petal length and
+# petal width, in cm. species code: 0 = bristle iris, 1 = meadow iris.
+X = np.array([[3.2, 1.1], [3.1, 0.8], [3.0, 0.8], [3.2, 1.2],
+              [3.0, 0.9], [3.4, 1.1], [3.2, 0.8], [3.3, 1.0],
+              [4.7, 1.9], [4.4, 1.8], [4.5, 1.9], [4.8, 2.1],
+              [5.5, 2.0], [4.1, 1.9], [5.4, 2.0], [4.6, 1.9]])
+species = np.array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1])
+names = [&quot;bristle iris&quot;, &quot;meadow iris&quot;]
+
+query = np.array([3.9, 1.4])   # a new flower, petals freshly measured
+k = 5
+
+diff = X - query                         # per flower: feature-by-feature gap to the query
+dist = np.sqrt((diff ** 2).sum(axis=1))  # straight-line distance to every labeled flower
+nearest = np.argsort(dist)[:k]           # indices of the k closest flowers
+votes = np.bincount(species[nearest], minlength=2)
+print(&quot;k nearest distances:&quot;, np.round(dist[nearest], 2).tolist())
+print(&quot;their species:&quot;, species[nearest].tolist())
+print(&quot;vote:&quot;, votes[0], &quot;bristle vs&quot;, votes[1], &quot;meadow&quot;)
+print(&quot;prediction:&quot;, names[int(votes.argmax())])</code></pre></section></article></main></div>
+  </body>
+</html>

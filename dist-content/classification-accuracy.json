@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "a38fbdf6-b4e6-4cd9-b7d7-46bc0cb31083",
+    "slug": "classification-accuracy",
+    "title": "Classification Accuracy",
+    "concepts": [
+      "classification-accuracy"
+    ],
+    "prerequisites": [
+      "logistic-regression"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "logistic-regression"
+    ],
+    "confusable_with": [
+      "precision-recall"
+    ],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 12
+  },
+  "explainerHtml": "<p><strong>Classification accuracy</strong> is the most natural scoreboard there is: of all the\npredictions made, count how many matched the truth. This page reports it the\nway this whole site does — as a count, 19 of 20 — and computing it is one\ncomparison and one sum.</p>\n<p>Simple, and routinely misleading. The trap is <strong>class imbalance</strong>: one label\nhugely outnumbering the other, which is the normal state of interesting\nproblems — fraud, rare diseases, defective parts. In the example, 1 transaction\nin 20 is fraud. A &quot;classifier&quot; that never flags anything cannot catch fraud\neven in principle, yet it is right about all 19 normal transactions — the\nvery same overall count as the rule that actually catches the fraud.\nAccuracy cannot tell those two apart, because it pays the same for being right\nabout the routine majority as for being right about the case the classifier\nexists to find.</p>\n<p>So treat any accuracy count as a number needing two follow-up questions.\nFirst: what would the <strong>majority baseline</strong> score — the zero-effort classifier\nthat always predicts the most common label? That is the floor. A high count\nstops sounding impressive the moment &quot;never flag&quot; matches it. Second: how\ndoes the model do on each class separately — of the actual frauds, how many were\ncaught; of the raised flags, how many were real? One overall count hides both\nanswers by construction; the next pages (precision and recall) split it open.</p>\n<p>Accuracy is not wrong. On balanced classes it is a fine first look. It just\nanswers a narrower question than it seems to: &quot;how often did we agree with the\nlabels&quot;, not &quot;did we find what mattered&quot;.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline - not real card activity.\n# 20 card transactions in dollars; exactly one (the $1450) is fraud.\namount = np.array([12.5, 18.0, 25.4, 33.0, 41.8, 47.2, 58.0, 66.3,\n                   74.8, 89.0, 120.5, 145.0, 210.0, 260.4, 320.0,\n                   410.9, 520.0, 640.0, 980.0, 1450.0])\nis_fraud = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n                     0, 0, 0, 0, 0, 0, 0, 0, 0, 1])\n\n# A rule tuned on last month's data: flag anything over $900.\nflagged = (amount > 900).astype(int)\nn_rule = int((flagged == is_fraud).sum())\nprint(f\"flag-over-900 rule: {n_rule} of 20 correct\")\nprint(f\"frauds the rule catches: {int(flagged[is_fraud == 1].sum())} of 1\")\n\n# A \"classifier\" that just never flags anything.\nnever = np.zeros(20, dtype=int)\nn_never = int((never == is_fraud).sum())\nprint(f\"never-flag-anything: {n_never} of 20 correct\")",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "never-flag-anything: 1 of 20 correct",
+      "never-flag-anything: 10 of 20 correct",
+      "never-flag-anything: 19 of 20 correct"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>A spam filter&#39;s verdicts sit next to the truth. Last step: count how many\n  of the 14 emails the filter judged correctly, into a variable named\n  <code>n_correct</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not a real\n# inbox. 14 emails: 1 = spam, 0 = not spam.\nis_spam     = np.array([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0])\nfilter_says = np.array([0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0])\n\n# Last step: count the emails where filter_says matches is_spam.\n# n_correct = ...",
+      "testsSource": "def test_n_correct_defined():\n    assert \"n_correct\" in globals(), \"define a variable named n_correct\"\n\ndef test_count():\n    assert int(n_correct) == 11, (\n        \"n_correct should count positions where filter_says equals is_spam; \"\n        \"got \" + repr(int(n_correct))\n    )",
+      "hints": [
+        "`filter_says == is_spam` gives an array of True/False, one per email — and True counts as 1 when you sum.",
+        "`n_correct = int((filter_says == is_spam).sum())`"
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not a real\n# inbox. 14 emails: 1 = spam, 0 = not spam.\nis_spam     = np.array([0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0])\nfilter_says = np.array([0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0])\n\n# Last step: count the emails where filter_says matches is_spam.\nn_correct = int((filter_says == is_spam).sum())"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that builds the majority baseline for a\n  batch of machined parts — always predict the most common label — and\n  prints its score as a count. Two of the offered lines belong in no\n  correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_names_exist():\n    assert \"majority\" in globals() and \"n_correct\" in globals(), (\n        \"arrange the lines so majority and n_correct both get created\"\n    )\n\ndef test_majority_label():\n    assert int(majority) == 0, (\n        \"the majority label is the most COMMON value, not the largest one; \"\n        \"got \" + repr(int(majority))\n    )\n\ndef test_baseline_count():\n    assert int(n_correct) == 11, (\n        \"predicting 0 for all 12 parts matches the 11 good ones; \"\n        \"got \" + repr(int(n_correct))\n    )",
+      "hints": [
+        "`np.bincount` counts how often each label occurs, and `np.argmax` picks the label with the biggest count. `max()` of the labels themselves is a different — and wrong — thing.",
+        "`.sum()` of the matches is a count; `.mean()` of them is a fraction that `int()` squashes to 0. The baseline's score should be counted, not averaged."
+      ],
+      "solution": "import numpy as np\ndefective = np.array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])\ncounts = np.bincount(defective)\nmajority = int(np.argmax(counts))\nguess_all = np.full(len(defective), majority)\nn_correct = int((guess_all == defective).sum())\nprint(f\"always-{majority}: {n_correct} of {len(defective)} correct\")",
+      "parsonsLines": [
+        "import numpy as np",
+        "defective = np.array([0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0])",
+        "counts = np.bincount(defective)",
+        "majority = int(np.argmax(counts))",
+        "guess_all = np.full(len(defective), majority)",
+        "n_correct = int((guess_all == defective).sum())",
+        "print(f\"always-{majority}: {n_correct} of {len(defective)} correct\")"
+      ],
+      "parsonsDistractors": [
+        "majority = int(defective.max())",
+        "n_correct = int((guess_all == defective).mean())"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>A monitoring rule flags pressure sensors as faulty. It runs cleanly and\n  prints a score — the wrong one, because one line is not counting what it\n  claims to count. Fix that line; the fixed script prints how many of the\n  16 sensors the rule judged correctly.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not a real\n# rig. 16 pressure sensors: morning reading, and which are actually faulty.\nreading   = np.array([52.1, 48.8, 55.0, 87.3, 47.5, 90.2, 58.9, 53.4,\n                      49.7, 62.0, 57.2, 88.6, 50.3, 59.8, 54.1, 46.9])\nis_faulty = np.array([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0])\n\n# Flag readings above 85, then count how many sensors the rule judged\n# correctly.\nflags = (reading > 85).astype(int)\nn_correct = int((flags == 1).sum())\nprint(f\"{n_correct} of 16 correct\")",
+      "testsSource": "def test_rule_unchanged():\n    assert int(flags.sum()) == 3, (\n        \"the flagging rule itself is fine - the bug is in the counting line\"\n    )\n\ndef test_count_matches():\n    assert int(n_correct) == 15, (\n        \"n_correct should count sensors where flags agrees with is_faulty - \"\n        \"not how many sensors got flagged; got \" + repr(int(n_correct))\n    )",
+      "hints": [
+        "Read the counting line out loud: `(flags == 1).sum()` counts flagged sensors. Being flagged is not the same as being judged correctly.",
+        "Correct means flags agrees with is_faulty at that position: compare the two arrays, then sum the matches."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise - not a real\n# rig. 16 pressure sensors: morning reading, and which are actually faulty.\nreading   = np.array([52.1, 48.8, 55.0, 87.3, 47.5, 90.2, 58.9, 53.4,\n                      49.7, 62.0, 57.2, 88.6, 50.3, 59.8, 54.1, 46.9])\nis_faulty = np.array([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0])\n\n# Flag readings above 85, then count how many sensors the rule judged\n# correctly.\nflags = (reading > 85).astype(int)\nn_correct = int((flags == is_faulty).sum())\nprint(f\"{n_correct} of 16 correct\")"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>For the example&#39;s 20 transactions, write <code>correct_at(threshold)</code>: flag\n  every amount strictly above <code>threshold</code>, and return — as a plain count —\n  how many of the 20 labels that gets right. It must reproduce this table,\n  and behave consistently for thresholds between and beyond the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">threshold</th>\n<th align=\"right\">correct_at(threshold)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">500</td>\n<td align=\"right\">17</td>\n</tr>\n<tr>\n<td align=\"right\">900</td>\n<td align=\"right\">19</td>\n</tr>\n<tr>\n<td align=\"right\">2000</td>\n<td align=\"right\">19</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# The example's 20 transactions: one fraud, at $1450.\namount = np.array([12.5, 18.0, 25.4, 33.0, 41.8, 47.2, 58.0, 66.3,\n                   74.8, 89.0, 120.5, 145.0, 210.0, 260.4, 320.0,\n                   410.9, 520.0, 640.0, 980.0, 1450.0])\nis_fraud = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n                     0, 0, 0, 0, 0, 0, 0, 0, 0, 1])\n\ndef correct_at(threshold):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert \"correct_at\" in globals(), \"define a function named correct_at\"\n    assert correct_at(900) is not None, (\n        \"correct_at should return the count - add the return\"\n    )\n\ndef test_threshold_500():\n    assert int(correct_at(500)) == 17, (\n        \"at threshold 500 three normal transactions get flagged along with \"\n        \"the fraud; got \" + repr(int(correct_at(500)))\n    )\n\ndef test_threshold_900():\n    assert int(correct_at(900)) == 19, (\n        \"at threshold 900 the rule catches the fraud with one false alarm; \"\n        \"got \" + repr(int(correct_at(900)))\n    )\n\ndef test_threshold_2000():\n    assert int(correct_at(2000)) == 19, (\n        \"at threshold 2000 nothing is flagged - the never-flag score; \"\n        \"got \" + repr(int(correct_at(2000)))\n    )\n\ndef test_between_rows():\n    assert int(correct_at(300)) == 15 and int(correct_at(1200)) == 20, (\n        \"thresholds between and beyond the rows must be computed from the \"\n        \"data, not looked up; correct_at(300) should be 15 and \"\n        \"correct_at(1200) should be 20, got \"\n        + repr(int(correct_at(300))) + \" and \" + repr(int(correct_at(1200)))\n    )",
+      "hints": [
+        "Inside the function, redo the example's two moves against the given threshold: build flags with `(amount > threshold)`, then count where flags equals is_fraud.",
+        "`flags = (amount > threshold).astype(int)`, then `return int((flags == is_fraud).sum())`."
+      ],
+      "solution": "import numpy as np\n\n# The example's 20 transactions: one fraud, at $1450.\namount = np.array([12.5, 18.0, 25.4, 33.0, 41.8, 47.2, 58.0, 66.3,\n                   74.8, 89.0, 120.5, 145.0, 210.0, 260.4, 320.0,\n                   410.9, 520.0, 640.0, 980.0, 1450.0])\nis_fraud = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n                     0, 0, 0, 0, 0, 0, 0, 0, 0, 1])\n\ndef correct_at(threshold):\n    flags = (amount > threshold).astype(int)\n    return int((flags == is_fraud).sum())"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What exactly does an accuracy count measure?",
+      "answer": "How many predictions matched the labels, all classes lumped together - 19 of 20 means 19 matched, and says nothing about which 19."
+    },
+    {
+      "prompt": "Why does the never-flag classifier score 19 of 20 on the example data?",
+      "answer": "Because 19 of the 20 labels are 'not fraud'. Agreeing with the majority label is almost always right when one class dominates."
+    },
+    {
+      "prompt": "Before trusting an accuracy count, what baseline should it beat?",
+      "answer": "The majority baseline: always predict the most common label. If a model cannot beat that, it has learned nothing beyond the class sizes."
+    },
+    {
+      "prompt": "When is accuracy a reasonable first metric?",
+      "answer": "When the classes are roughly balanced and both kinds of mistake cost about the same."
+    },
+    {
+      "prompt": "A model scores 96 of 100 on data where 96 labels are negative. Impressed?",
+      "answer": "Not yet - that is exactly the majority baseline's score. Ask what it did on the 4 positives; it may have caught none of them."
+    },
+    {
+      "prompt": "What question can accuracy never answer, however high it is?",
+      "answer": "How each class fared separately - of the real positives, how many were caught; of the flags raised, how many were real. Those need per-class counts: precision and recall."
+    }
+  ],
+  "approachesHtml": "<p>The counts accuracy hides are one mask away. Split the comparison by the true\nlabel:</p>\n<pre><code class=\"language-python\">caught = int(flagged[is_fraud == 1].sum())        # of the real frauds, how many flagged\nfalse_alarms = int(flagged[is_fraud == 0].sum())  # of the normal ones, how many flagged\n</code></pre>\n<p>For the over-900 rule that is 1 caught and 1 false alarm; for never-flag it is\n0 and 0 — identical accuracy, completely different behaviour, visible the\nmoment you stop lumping the classes together. Carving all four such counts out\nof the comparison is the confusion matrix, the subject of the next page.</p>\n"
+}

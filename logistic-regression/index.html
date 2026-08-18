@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Linear regression predicts a number. Logistic regression answers a yes/no question — will this student pass?" />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/logistic-regression/" />
+    <title>Logistic Regression — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Logistic Regression</h1><section class="explainer prose"><p>Linear regression predicts a number. <strong>Logistic regression</strong> answers a yes/no
+question — will this student pass? — and does it honestly, with a probability
+rather than a bare verdict.</p>
+<p>Step one is borrowed unchanged: combine the inputs into a <strong>score</strong>, a weighted
+sum like <code>w1 * studied + w2 * slept + b</code>. The score can be any number at all,
+but a probability must live between 0 and 1, so step two squashes it through
+the <strong>sigmoid</strong> function, <code>1 / (1 + e^-z)</code>: a large negative score lands near
+0, a large positive score near 1, and a score of exactly 0 becomes 0.5 — the
+model shrugging. To get a decision, apply a <strong>threshold</strong>: predict pass when
+the probability reaches 0.5, which is exactly asking whether the raw score is
+above zero.</p>
+<p>Training reuses the previous page whole: gradient descent, with one swap.
+Squared error is the wrong ruler for probabilities, so the loss is <strong>log-loss</strong>
+(also called cross-entropy): a penalty that stays small while the predicted
+probability points toward what actually happened, and grows steeply when the
+model is confident and wrong. A tidy fact keeps the code short: with sigmoid
+and log-loss together, the gradient has the same shape as linear regression&#39;s —
+each weight steps by the average of input times miss, where miss is the true
+label minus the predicted probability.</p>
+<p>The example prints what matters: log-loss falling as the weights settle, then
+the honest summary — how many of the 24 students the trained model gets right,
+reported as a count, because that is what was measured.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed - not a
+# real cohort. 24 students: hours studied for the exam, hours slept the
+# night before it, and whether they passed (1) or failed (0).
+studied = np.array([10.1, 1.9, 6.7, 4.4, 2.6, 4.6, 5.1, 7.3, 8.8, 0.2,
+                    3.0, 7.2, 1.0, 12.0, 10.0, 0.4, 6.8, 7.3, 0.1, 2.1,
+                    2.0, 5.5, 6.8, 5.4])
+slept = np.array([9.1, 8.5, 6.2, 5.1, 6.0, 8.7, 5.9, 9.5, 7.1, 5.3,
+                  7.6, 7.6, 6.8, 5.5, 7.5, 6.6, 7.6, 7.0, 4.7, 9.0,
+                  4.1, 5.7, 4.9, 5.9])
+passed = np.array([1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1,
+                   0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0])
+
+X = np.column_stack([studied, slept])
+
+def sigmoid(z):
+    # squash any score into a probability between 0 and 1
+    return 1.0 / (1.0 + np.exp(-z))
+
+w = np.zeros(2)   # one weight per feature: studied, slept
+b = 0.0
+lr = 0.05
+
+p = sigmoid(X @ w + b)
+loss = -np.mean(passed * np.log(p) + (1 - passed) * np.log(1 - p))
+print(f&quot;log-loss before training: {round(float(loss), 3)}&quot;)
+
+for step in range(4000):
+    p = sigmoid(X @ w + b)          # predicted probability of passing
+    miss = passed - p               # positive where the model is too gloomy
+    w = w + lr * (X.T @ miss) / len(passed)
+    b = b + lr * np.mean(miss)
+
+p = sigmoid(X @ w + b)
+loss = -np.mean(passed * np.log(p) + (1 - passed) * np.log(1 - p))
+print(f&quot;log-loss after training: {round(float(loss), 3)}&quot;)
+print(f&quot;weights: studied {round(float(w[0]), 2)}, slept {round(float(w[1]), 2)}, bias {round(float(b), 2)}&quot;)
+
+labels = (p &gt;= 0.5).astype(int)
+print(f&quot;{int((labels == passed).sum())} of {len(passed)} correct&quot;)</code></pre></section></article></main></div>
+  </body>
+</html>

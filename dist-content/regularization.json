@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "962dba53-ca96-4ccb-b3e3-ca82de341c0e",
+    "slug": "regularization",
+    "title": "Regularization",
+    "concepts": [
+      "regularization"
+    ],
+    "prerequisites": [
+      "overfitting"
+    ],
+    "practices": [
+      "linear-regression",
+      "numpy-arrays"
+    ],
+    "confusable_with": [],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 18
+  },
+  "explainerHtml": "<p>An overfit polynomial has a tell: enormous <strong>coefficients</strong> — the\nmultipliers on x, x squared and so on. To thread every training point, the\ncurve must swing violently, and violent swings take huge multipliers with\nalternating signs. Regularization turns that observation into a dial: keep\nleast squares, but charge a price for coefficient size.</p>\n<p><strong>Ridge regression</strong> minimizes the training mean squared error — the average\nsquared miss — plus a penalty: lambda times the sum of squared coefficients.\n<strong>Lambda</strong> (λ) is just a number you choose, the price per unit of\ncoefficient size. At λ = 0 the price is zero and ordinary least squares\ncomes back. As λ grows, big multipliers stop paying for themselves and the\nfit calms down.</p>\n<p>The mechanics stay one line. Least squares solves the normal equations built\nfrom X-transpose-X — a small square matrix recording how the feature columns\noverlap. Ridge solves the same system with λ added down the diagonal, which\nalso steadies near-redundant columns, like x cubed and x to the fifth, that\notherwise fight over credit.</p>\n<p>Two habits keep the penalty fair. <strong>Standardize</strong> the columns first —\nsubtract each column&#39;s mean, divide by its spread — because a single λ\ncharges every coefficient the same rate, which is only just when the columns\nshare a scale. And never penalize the intercept: it is the baseline level of\ny, not a wiggle.</p>\n<p>Watch the example: as λ climbs from 0 to 10, the total coefficient size\ncollapses from hundreds to about twelve while training error climbs roughly\nthirty-five-fold. That trade is the point —\ntraining fit surrendered for steadiness. Choosing λ is\na job for held-out data; the training score always votes for λ = 0.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not a\n# real trial. 12 tomato plants: fertilizer dose in grams, final height in cm.\ndose = np.array([2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0,\n                 22.0, 24.0])\nheight = np.array([40.8, 53.4, 61.5, 73.5, 81.3, 93.6, 88.8, 95.8, 91.6,\n                   90.6, 82.5, 75.7])\n\n# Five polynomial columns: dose, dose^2, ..., dose^5 — standardized so one\n# penalty knob charges every column at the same rate. Target centered so no\n# intercept needs solving (or penalizing).\nX = np.column_stack([dose ** p for p in range(1, 6)])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = height - height.mean()\n\nfor lam in [0.0, 0.1, 1.0, 10.0]:\n    # Ridge closed form: least squares with lam added down the diagonal.\n    w = np.linalg.solve(X.T @ X + lam * np.eye(5), X.T @ yc)\n    pred = X @ w + height.mean()\n    mse = float(np.mean((height - pred) ** 2))\n    size = float(np.abs(w).sum())\n    print(\"lam\", lam, \"| coefficient size:\", round(size, 1), \"| train MSE:\", round(mse, 2))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "lam 10.0 | coefficient size: 575.4 | train MSE: 4.31",
+      "lam 10.0 | coefficient size: 12.1 | train MSE: 4.31",
+      "lam 10.0 | coefficient size: 12.1 | train MSE: 150.53"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The features are standardized and the target is centered — only the solve\n  is missing. Solve the ridge system <code>(X.T @ X + lam * I) w = X.T @ yc</code> and\n  store the three coefficients in a variable named <code>w</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — 10 taxi shifts: hours driven, fares in\n# dollars.\nhours = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])\nfares = np.array([32.1, 51.1, 84.8, 102.7, 109.9, 148.4, 155.3, 174.6,\n                  195.6, 192.1])\n\n# Three polynomial columns, standardized; target centered.\nX = np.column_stack([hours, hours ** 2, hours ** 3])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = fares - fares.mean()\n\nlam = 5.0\n\n# Last step: solve the ridge system for the three coefficients.\n# w = ...",
+      "testsSource": "def test_w_defined():\n    assert \"w\" in globals(), \"define a variable named w\"\n\ndef test_w_has_three_coefficients():\n    assert np.shape(w) == (3,), (\n        \"w should hold one coefficient per column of X; got shape \"\n        + str(np.shape(w))\n    )\n\ndef test_w_solves_the_ridge_system():\n    expected = [20.737, 14.391, 9.455]\n    assert np.allclose(w, expected, atol=0.01), (\n        \"w should solve (X.T @ X + lam * np.eye(3)) w = X.T @ yc; got \"\n        + str([round(float(v), 3) for v in np.ravel(w)])\n    )",
+      "hints": [
+        "The system is ordinary least squares with one addition: `lam` down the diagonal. `np.eye(3)` is that diagonal.",
+        "`w = np.linalg.solve(X.T @ X + lam * np.eye(3), X.T @ yc)`"
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — 10 taxi shifts: hours driven, fares in\n# dollars.\nhours = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])\nfares = np.array([32.1, 51.1, 84.8, 102.7, 109.9, 148.4, 155.3, 174.6,\n                  195.6, 192.1])\n\n# Three polynomial columns, standardized; target centered.\nX = np.column_stack([hours, hours ** 2, hours ** 3])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = fares - fares.mean()\n\nlam = 5.0\n\n# Last step: solve the ridge system for the three coefficients.\nw = np.linalg.solve(X.T @ X + lam * np.eye(3), X.T @ yc)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a ridge fit for eight cafés: build two polynomial\n  columns, standardize them, center the target, solve the penalized system\n  with <code>lam = 4.0</code>, and print the coefficients. Two of the offered lines\n  belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_w_exists():\n    assert \"w\" in globals(), \"solve the ridge system into a variable named w\"\n\ndef test_penalty_on_the_diagonal():\n    assert np.allclose(w, [11.488, 9.689], atol=0.01), (\n        \"the penalty is lam ADDED down the diagonal of X.T @ X — np.eye(2), \"\n        \"not a bare lam and not a minus; got \"\n        + str([round(float(v), 3) for v in np.ravel(w)])\n    )",
+      "hints": [
+        "Order of preparation: build X, standardize X, center the target — only then solve. Nothing can use `X` before `np.column_stack` creates it.",
+        "The penalty is `+ lam * np.eye(2)`: ADDED, and only on the diagonal. A minus sign or a bare `lam` belongs to no correct solution."
+      ],
+      "solution": "import numpy as np\nseats = np.array([12.0, 18.0, 24.0, 30.0, 36.0, 42.0, 48.0, 54.0])\nrevenue = np.array([75.0, 91.2, 108.5, 112.6, 134.5, 139.2, 146.9, 159.1])\nX = np.column_stack([seats, seats ** 2])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = revenue - revenue.mean()\nlam = 4.0\nw = np.linalg.solve(X.T @ X + lam * np.eye(2), X.T @ yc)\nprint(\"coefficients:\", [round(float(v), 3) for v in w])",
+      "parsonsLines": [
+        "import numpy as np",
+        "seats = np.array([12.0, 18.0, 24.0, 30.0, 36.0, 42.0, 48.0, 54.0])",
+        "revenue = np.array([75.0, 91.2, 108.5, 112.6, 134.5, 139.2, 146.9, 159.1])",
+        "X = np.column_stack([seats, seats ** 2])",
+        "X = (X - X.mean(axis=0)) / X.std(axis=0)",
+        "yc = revenue - revenue.mean()",
+        "lam = 4.0",
+        "w = np.linalg.solve(X.T @ X + lam * np.eye(2), X.T @ yc)",
+        "print(\"coefficients:\", [round(float(v), 3) for v in w])"
+      ],
+      "parsonsDistractors": [
+        "w = np.linalg.solve(X.T @ X - lam * np.eye(2), X.T @ yc)",
+        "w = np.linalg.solve(X.T @ X + lam, X.T @ yc)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This ridge fit runs cleanly — and prints an intercept far below the level\n  of the data, with an enormous training error. One line applies the penalty\n  to something that should never be penalized. Find it and fix it. When\n  fixed, the baseline comes back and the slope still feels the full penalty.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — 10 corner shops: staff on shift, weekly\n# sales in hundreds of dollars.\nstaff = np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0])\nsales = np.array([182.0, 207.0, 235.4, 280.8, 279.5, 303.6, 336.5, 385.4,\n                  377.2, 404.2])\n\nstaff_s = (staff - staff.mean()) / staff.std()\nX = np.column_stack([np.ones(10), staff_s])   # column 0: intercept, column 1: staff\n\nlam = 25.0\nP = lam * np.eye(2)\nw = np.linalg.solve(X.T @ X + P, X.T @ sales)\n\npred = X @ w\nprint(\"intercept:\", round(float(w[0]), 1))\nprint(\"train MSE:\", round(float(np.mean((sales - pred) ** 2)), 1))",
+      "testsSource": "def test_w_exists():\n    assert \"w\" in globals(), \"keep the solved coefficients in w\"\n\ndef test_lam_unchanged():\n    assert abs(lam - 25.0) < 1e-9, (\n        \"keep lam at 25.0 — the fix is not to switch the penalty off\"\n    )\n\ndef test_design_matrix_unchanged():\n    assert np.shape(X) == (10, 2) and np.allclose(X[:, 0], 1.0), (\n        \"keep the intercept column of ones in X — the bug is not there\"\n    )\n\ndef test_slope_still_penalized():\n    assert abs(float(w[1]) - 20.553) < 0.05, (\n        \"the slope coefficient must still feel the full penalty; got \"\n        + str(round(float(w[1]), 3))\n    )\n\ndef test_intercept_goes_free():\n    assert abs(float(w[0]) - 299.2) < 0.5, (\n        \"the intercept is the baseline level of sales, not a wiggle to \"\n        \"shrink — exempt it from the penalty; got \"\n        + str(round(float(w[0]), 1))\n    )",
+      "hints": [
+        "Print `P`. Row 0 of that matrix charges the coefficient in column 0 of X. What does that coefficient mean?",
+        "The penalty matrix should be `lam * np.diag([0.0, 1.0])` — zero for the intercept, `lam` for the slope."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — 10 corner shops: staff on shift, weekly\n# sales in hundreds of dollars.\nstaff = np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0])\nsales = np.array([182.0, 207.0, 235.4, 280.8, 279.5, 303.6, 336.5, 385.4,\n                  377.2, 404.2])\n\nstaff_s = (staff - staff.mean()) / staff.std()\nX = np.column_stack([np.ones(10), staff_s])   # column 0: intercept, column 1: staff\n\nlam = 25.0\nP = lam * np.diag([0.0, 1.0])\nw = np.linalg.solve(X.T @ X + P, X.T @ sales)\n\npred = X @ w\nprint(\"intercept:\", round(float(w[0]), 1))\nprint(\"train MSE:\", round(float(np.mean((sales - pred) ** 2)), 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write <code>coef_size(lam)</code>: fit ridge on the prepared <code>X</code> and <code>yc</code> with\n  penalty <code>lam</code>, and return the sum of the absolute values of the three\n  coefficients — one number measuring how big the fit&#39;s multipliers are.\n  Reproduce this table — and behave consistently between its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">lam</th>\n<th align=\"right\">coef_size(lam)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">0.0</td>\n<td align=\"right\">25.83</td>\n</tr>\n<tr>\n<td align=\"right\">2.0</td>\n<td align=\"right\">9.37</td>\n</tr>\n<tr>\n<td align=\"right\">20.0</td>\n<td align=\"right\">5.94</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — 10 runs of a pump: speed setting, flow in\n# litres per minute.\nspeed = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])\nflow = np.array([7.8, 12.6, 17.5, 22.5, 25.0, 27.8, 31.4, 36.5, 37.8,\n                 40.1])\n\nX = np.column_stack([speed, speed ** 2, speed ** 3])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = flow - flow.mean()\n\ndef coef_size(lam):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert coef_size(2.0) is not None, (\n        \"coef_size should return the summed size of the coefficients — add \"\n        \"a return statement\"\n    )\n\ndef test_no_penalty():\n    assert abs(coef_size(0.0) - 25.83) < 0.02, (\n        \"coef_size(0.0) is plain least squares; got \"\n        + str(round(float(coef_size(0.0)), 3))\n    )\n\ndef test_light_penalty():\n    assert abs(coef_size(2.0) - 9.37) < 0.02, (\n        \"coef_size(2.0) should be close to 9.37; got \"\n        + str(round(float(coef_size(2.0)), 3))\n    )\n\ndef test_heavy_penalty():\n    assert abs(coef_size(20.0) - 5.94) < 0.02, (\n        \"coef_size(20.0) should be close to 5.94; got \"\n        + str(round(float(coef_size(20.0)), 3))\n    )\n\ndef test_between_rows():\n    assert abs(coef_size(5.0) - 8.55) < 0.02, (\n        \"lam values between the rows must run the same computation, not a \"\n        \"row lookup; got \" + str(round(float(coef_size(5.0)), 3))\n    )",
+      "hints": [
+        "Inside the function: solve `(X.T @ X + lam * np.eye(3)) w = X.T @ yc`, exactly like the example.",
+        "Sum the absolute values with `float(np.abs(w).sum())` and return it."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — 10 runs of a pump: speed setting, flow in\n# litres per minute.\nspeed = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])\nflow = np.array([7.8, 12.6, 17.5, 22.5, 25.0, 27.8, 31.4, 36.5, 37.8,\n                 40.1])\n\nX = np.column_stack([speed, speed ** 2, speed ** 3])\nX = (X - X.mean(axis=0)) / X.std(axis=0)\nyc = flow - flow.mean()\n\ndef coef_size(lam):\n    w = np.linalg.solve(X.T @ X + lam * np.eye(3), X.T @ yc)\n    return float(np.abs(w).sum())"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What is the tell-tale sign of an overfit polynomial, visible in the numbers before any plot?",
+      "answer": "Enormous coefficients with alternating signs — the violent swings needed to thread every training point take huge multipliers."
+    },
+    {
+      "prompt": "In ridge regression, what exactly does lambda control?",
+      "answer": "The price per unit of squared coefficient size. Zero buys back ordinary least squares; large values force the coefficients toward zero and the fit toward its baseline."
+    },
+    {
+      "prompt": "Why standardize the feature columns before applying ridge?",
+      "answer": "One lambda charges every coefficient the same rate. That is only fair if the columns share a scale — otherwise a column measured in big units gets punished for its units, not its wiggle."
+    },
+    {
+      "prompt": "Why is the intercept left out of the penalty?",
+      "answer": "It is the baseline level of y, not a measure of wiggle. Shrinking it drags every prediction toward zero — a distortion, not a simplification."
+    },
+    {
+      "prompt": "As lambda grows, which way do coefficient size and training error move?",
+      "answer": "Coefficient size shrinks; training error rises. Ridge deliberately gives up training fit to buy a calmer, steadier curve."
+    },
+    {
+      "prompt": "How do you choose lambda honestly?",
+      "answer": "With held-out data — a validation split or cross-validation. The training score cannot do it: it always votes for lambda equal to zero."
+    }
+  ],
+  "approachesHtml": "<p>The closed form has a neat equivalent: ridge is ordinary least squares on an\naugmented dataset. Stack <code>sqrt(lam)</code> times the identity under <code>X</code>, and zeros\nunder <code>yc</code> — the plain least-squares solver then reproduces the ridge\nanswer:</p>\n<pre><code class=\"language-python\">X_aug = np.vstack([X, np.sqrt(lam) * np.eye(3)])\ny_aug = np.concatenate([yc, np.zeros(3)])\nw, *_ = np.linalg.lstsq(X_aug, y_aug, rcond=None)\n</code></pre>\n<p>Each phantom row says &quot;a coefficient of zero would be nice&quot;, with weight\n<code>sqrt(lam)</code> — which is all ridge is: least squares, plus a few gentle votes\nfor smallness.</p>\n"
+}

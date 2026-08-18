@@ -1,0 +1,329 @@
+[
+  {
+    "slug": "numpy-arrays",
+    "title": "NumPy Arrays",
+    "uuid": "8ee7dd45-b52b-480e-8a19-4357369f692e",
+    "status": "active",
+    "concepts": [
+      "numpy-arrays"
+    ],
+    "prerequisites": [],
+    "time_minutes": 12
+  },
+  {
+    "slug": "linear-regression",
+    "title": "Linear Regression",
+    "uuid": "ce18311c-21a0-4add-a98d-c263df315459",
+    "status": "active",
+    "concepts": [
+      "linear-regression"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "time_minutes": 18
+  },
+  {
+    "slug": "mean-squared-error",
+    "title": "Mean Squared Error",
+    "uuid": "a26b8fa1-98a5-4ab6-9a0e-b534688938e5",
+    "status": "active",
+    "concepts": [
+      "mean-squared-error"
+    ],
+    "prerequisites": [
+      "linear-regression"
+    ],
+    "time_minutes": 13
+  },
+  {
+    "slug": "mean-absolute-error",
+    "title": "Mean Absolute Error",
+    "uuid": "84741a45-03d4-4886-85f7-9482d160f18b",
+    "status": "active",
+    "concepts": [
+      "mean-absolute-error"
+    ],
+    "prerequisites": [
+      "mean-squared-error"
+    ],
+    "time_minutes": 13
+  },
+  {
+    "slug": "r-squared",
+    "title": "R-squared",
+    "uuid": "1f5ef026-2ddc-412e-b435-63321c7f7069",
+    "status": "active",
+    "concepts": [
+      "r-squared"
+    ],
+    "prerequisites": [
+      "mean-squared-error"
+    ],
+    "time_minutes": 14
+  },
+  {
+    "slug": "gradient-descent",
+    "title": "Gradient Descent",
+    "uuid": "071dd1c8-34ce-423d-97ea-a9c91a5706f1",
+    "status": "active",
+    "concepts": [
+      "gradient-descent"
+    ],
+    "prerequisites": [
+      "numpy-arrays",
+      "linear-regression"
+    ],
+    "time_minutes": 18
+  },
+  {
+    "slug": "feature-scaling",
+    "title": "Feature Scaling",
+    "uuid": "dedfccf4-0f8a-46e4-a47d-db578400da96",
+    "status": "active",
+    "concepts": [
+      "feature-scaling"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "time_minutes": 14
+  },
+  {
+    "slug": "one-hot-encoding",
+    "title": "One-Hot Encoding",
+    "uuid": "02407990-0886-4703-a1ea-aeeaa23de0e8",
+    "status": "active",
+    "concepts": [
+      "one-hot-encoding"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "time_minutes": 14
+  },
+  {
+    "slug": "train-test-split",
+    "title": "Train/Test Split",
+    "uuid": "ef5a2bf1-ab4a-4c73-b874-4630065defa3",
+    "status": "active",
+    "concepts": [
+      "train-test-split"
+    ],
+    "prerequisites": [
+      "linear-regression"
+    ],
+    "time_minutes": 15
+  },
+  {
+    "slug": "overfitting",
+    "title": "Overfitting",
+    "uuid": "90320379-e2aa-4b39-97ea-36763142ff75",
+    "status": "active",
+    "concepts": [
+      "overfitting"
+    ],
+    "prerequisites": [
+      "train-test-split"
+    ],
+    "time_minutes": 15
+  },
+  {
+    "slug": "bias-variance",
+    "title": "Bias and Variance",
+    "uuid": "451dc7a8-d77d-4f83-8384-7ed1a35ac85b",
+    "status": "active",
+    "concepts": [
+      "bias-variance"
+    ],
+    "prerequisites": [
+      "overfitting"
+    ],
+    "time_minutes": 17
+  },
+  {
+    "slug": "cross-validation",
+    "title": "Cross-Validation",
+    "uuid": "4faffdce-bd86-4e61-991f-8fb1f4f1e403",
+    "status": "active",
+    "concepts": [
+      "cross-validation"
+    ],
+    "prerequisites": [
+      "train-test-split"
+    ],
+    "time_minutes": 16
+  },
+  {
+    "slug": "data-leakage",
+    "title": "Data Leakage",
+    "uuid": "900e448e-d14d-43f2-907b-aabb9967ecf2",
+    "status": "active",
+    "concepts": [
+      "data-leakage"
+    ],
+    "prerequisites": [
+      "train-test-split",
+      "feature-scaling"
+    ],
+    "time_minutes": 16
+  },
+  {
+    "slug": "regularization",
+    "title": "Regularization",
+    "uuid": "962dba53-ca96-4ccb-b3e3-ca82de341c0e",
+    "status": "active",
+    "concepts": [
+      "regularization"
+    ],
+    "prerequisites": [
+      "overfitting"
+    ],
+    "time_minutes": 18
+  },
+  {
+    "slug": "logistic-regression",
+    "title": "Logistic Regression",
+    "uuid": "b0721d10-75a3-4bd9-b6c2-82c54fd428d3",
+    "status": "active",
+    "concepts": [
+      "logistic-regression"
+    ],
+    "prerequisites": [
+      "linear-regression",
+      "gradient-descent"
+    ],
+    "time_minutes": 20
+  },
+  {
+    "slug": "classification-accuracy",
+    "title": "Classification Accuracy",
+    "uuid": "a38fbdf6-b4e6-4cd9-b7d7-46bc0cb31083",
+    "status": "active",
+    "concepts": [
+      "classification-accuracy"
+    ],
+    "prerequisites": [
+      "logistic-regression"
+    ],
+    "time_minutes": 12
+  },
+  {
+    "slug": "confusion-matrix",
+    "title": "Confusion Matrix",
+    "uuid": "e358797a-b1aa-4363-ac0c-59fca8efa12e",
+    "status": "active",
+    "concepts": [
+      "confusion-matrix"
+    ],
+    "prerequisites": [
+      "classification-accuracy"
+    ],
+    "time_minutes": 14
+  },
+  {
+    "slug": "precision-recall",
+    "title": "Precision & Recall",
+    "uuid": "02a37b52-bca3-4d3d-99f0-fda7d39b4e96",
+    "status": "active",
+    "concepts": [
+      "precision-recall"
+    ],
+    "prerequisites": [
+      "confusion-matrix"
+    ],
+    "time_minutes": 13
+  },
+  {
+    "slug": "f1-score",
+    "title": "F1 Score",
+    "uuid": "5d6636e0-a26e-4698-9096-c82df6ff76e1",
+    "status": "active",
+    "concepts": [
+      "f1-score"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "time_minutes": 12
+  },
+  {
+    "slug": "classification-threshold",
+    "title": "Classification Threshold",
+    "uuid": "0bfaa0ff-f25d-4e76-b7cd-b22e1ead2013",
+    "status": "active",
+    "concepts": [
+      "classification-threshold"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "time_minutes": 15
+  },
+  {
+    "slug": "roc-auc",
+    "title": "ROC and AUC",
+    "uuid": "349fd301-780d-43ca-abe8-4e6c401efe87",
+    "status": "active",
+    "concepts": [
+      "roc-auc"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "time_minutes": 20
+  },
+  {
+    "slug": "class-imbalance",
+    "title": "Class Imbalance",
+    "uuid": "14467418-505b-4526-8f5f-dfa2d8d2edc7",
+    "status": "active",
+    "concepts": [
+      "class-imbalance"
+    ],
+    "prerequisites": [
+      "classification-accuracy"
+    ],
+    "time_minutes": 18
+  },
+  {
+    "slug": "k-nearest-neighbors",
+    "title": "k-Nearest Neighbors",
+    "uuid": "a4bd4683-769e-471a-8b50-d30d3b89d463",
+    "status": "active",
+    "concepts": [
+      "k-nearest-neighbors"
+    ],
+    "prerequisites": [
+      "numpy-arrays",
+      "feature-scaling"
+    ],
+    "time_minutes": 16
+  },
+  {
+    "slug": "k-means",
+    "title": "k-Means Clustering",
+    "uuid": "26aeb5bd-37df-45d7-a394-5cf65961ae6b",
+    "status": "active",
+    "concepts": [
+      "k-means"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "time_minutes": 18
+  },
+  {
+    "slug": "decision-trees",
+    "title": "Decision Trees",
+    "uuid": "0b2b3961-b2bb-46f7-ac31-02ca954e2d90",
+    "status": "active",
+    "concepts": [
+      "decision-trees"
+    ],
+    "prerequisites": [
+      "train-test-split"
+    ],
+    "time_minutes": 16
+  }
+]

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Precision and recall are two numbers; reports want one." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/f1-score/" />
+    <title>F1 Score — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">F1 Score</h1><section class="explainer prose"><p>Precision and recall are two numbers; reports want one. The <strong>F1 score</strong>
+combines them — but with the <strong>harmonic mean</strong> (the multiply-then-divide way
+of averaging: F1 = 2 · P · R / (P + R)), not the familiar <strong>arithmetic mean</strong>
+(add and halve: (P + R) / 2).</p>
+<p>The difference is what happens when the two disagree. The arithmetic mean
+lets a strong number carry a weak one: precision 0.25 with recall 1.0
+averages to 0.625 — a passable-looking grade for a camera whose flags are
+wrong three times out of four. The harmonic mean is dragged toward the
+smaller value: the same pair scores 2 · 0.25 · 1.0 / 1.25 = 0.4. Lopsided
+pairs are exactly how classifiers cheat — flag everything and recall is
+perfect; flag only sure things and precision is perfect — so the honest
+average is the one that a single inflated number cannot rescue.</p>
+<p>Why the harmonic mean behaves this way: it multiplies P and R in the
+numerator, and anything multiplied by a small number stays small. If either
+metric is 0, F1 is 0 — no amount of the other compensates. When P and R are
+equal, the two means agree exactly; the gap between them measures how
+lopsided your classifier is.</p>
+<p>F1 treats precision and recall as equally important. That is an assumption,
+not a law — a screening step that must never miss a defect cares more about
+recall than F1 admits. Use F1 as a summary, and keep the two numbers it was
+made from in view.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not a real
+# production line. A trigger-happy camera on a 40-part batch: 5 parts are
+# truly defective, and the camera flags 20 of the 40. 1 = defective, 0 = OK.
+y_true = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                   0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
+y_pred = np.array([1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0,
+                   1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1])
+
+tp = np.sum((y_true == 1) &amp; (y_pred == 1))   # defective and flagged
+fp = np.sum((y_true == 0) &amp; (y_pred == 1))   # OK but flagged
+fn = np.sum((y_true == 1) &amp; (y_pred == 0))   # defective but passed
+
+precision = tp / (tp + fp)   # flags that were right
+recall = tp / (tp + fn)      # defects that were caught
+print(&quot;precision:&quot;, round(float(precision), 3))
+print(&quot;recall:&quot;, round(float(recall), 3))
+
+# Two ways to average the same pair:
+arithmetic = (precision + recall) / 2
+f1 = 2 * precision * recall / (precision + recall)
+print(&quot;arithmetic mean:&quot;, round(float(arithmetic), 3))
+print(&quot;F1:&quot;, round(float(f1), 3))</code></pre></section></article></main></div>
+  </body>
+</html>

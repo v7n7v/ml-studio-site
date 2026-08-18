@@ -1,0 +1,130 @@
+{
+  "meta": {
+    "uuid": "900e448e-d14d-43f2-907b-aabb9967ecf2",
+    "slug": "data-leakage",
+    "title": "Data Leakage",
+    "concepts": [
+      "data-leakage"
+    ],
+    "prerequisites": [
+      "train-test-split",
+      "feature-scaling"
+    ],
+    "practices": [
+      "feature-scaling",
+      "train-test-split"
+    ],
+    "confusable_with": [],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 16
+  },
+  "explainerHtml": "<p>Data leakage is any route by which facts about your test rows reach the\nfitting process before scoring. The test set&#39;s one job is to play the future\n— data the pipeline could not have seen. Leaks push the score in one\ndirection: up. That is what makes them dangerous; an inflated score looks\nlike good news and gets shipped.</p>\n<p>The subtle part is that the model is not the only thing you fit. A\nstandardizer — subtract the mean, divide by the standard deviation (the\ntypical distance from that mean) — must learn those two numbers from\nsomewhere. Compute them on the whole dataset before splitting and the scaler\nhas memorized pieces of the future: where later values sit, how widely they\nspread. The model still trains on training rows only, yet every input it\nsees was built with knowledge no deployed system could have.</p>\n<p>In the example the difference is not subtle. The data drifts — test weeks\nfar hotter than the cool late-training weeks — but the week feature carries\nthe leak: the leaky scaler saw weeks 9-24, so the week column&#39;s spread\nroughly triples, far-future test weeks stop looking far away, and their\nnearest neighbors flip from cold weeks 6-8 to warm weeks 3-5. Test weeks\nquietly get neighbors they would never have in production.\nScored leaky, the pipeline looks fine. Scored honestly — scaler fit on the 8\ntraining weeks, which is everything a deployed model would have — it fails\nloudly. The honest number is the one production will deliver.</p>\n<p>The rule that prevents the disease: split first, learn later.\nAnything learned from data — a scaler&#39;s mean, fill-ins for missing values,\nwhich features to keep, the model itself — is learned inside the training\nrows and only applied to the test rows.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not a\n# real shop. A bike-rental stand's first 24 weeks: week number, average\n# afternoon temperature in °C, and bikes rented. The model was fitted after\n# week 8 and then left to run: weeks 1-8 are training, weeks 9-24 the test.\nweek = np.arange(1.0, 25.0)\ntemp = np.array([26.0, 29.0, 25.0, 30.0, 27.0, 14.0, 13.0, 15.0,\n                 27.0, 30.0, 26.0, 29.0, 31.0, 28.0, 27.0, 25.0,\n                 30.0, 29.0, 26.0, 28.0, 31.0, 27.0, 29.0, 28.0])\nrentals = np.array([138, 164, 132, 178, 142, 51, 38, 65,\n                    162, 188, 153, 172, 193, 173, 152, 144,\n                    180, 181, 143, 162, 190, 158, 162, 166])\n\nX = np.column_stack([week, temp])\ntrain = np.arange(8)\ntest = np.arange(8, 24)\n\n# The model: predict a week's rentals as the average of the 3 most similar\n# training weeks — \"similar\" meaning closest in the two SCALED features.\ndef predictions(Xs):\n    preds = []\n    for i in test:\n        d = np.sqrt(((Xs[train] - Xs[i]) ** 2).sum(axis=1))\n        nearest = np.argsort(d)[:3]\n        preds.append(rentals[train][nearest].mean())\n    return np.array(preds)\n\ndef score(mu, sd):\n    Xs = (X - mu) / sd\n    return float(np.mean((rentals[test] - predictions(Xs)) ** 2))\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([week, rentals]).tolist(),\n    \"xlabel\": \"week\",\n    \"ylabel\": \"bikes rented\",\n})\n\n# Leaky: the scaler learns its mean and spread from ALL 24 weeks — including\n# the 16 weeks that are supposed to be the unseen future.\nprint(\"test MSE, scaler fit on all 24 weeks:\", round(score(X.mean(axis=0), X.std(axis=0)), 1))\n\n# Honest: the scaler learns from the 8 training weeks — everything a deployed\n# model could have. Same data, same model, same code otherwise.\nprint(\"test MSE, scaler fit on the 8 training weeks:\", round(score(X[train].mean(axis=0), X[train].std(axis=0)), 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "test MSE, scaler fit on the 8 training weeks: 291.8",
+      "test MSE, scaler fit on the 8 training weeks: 8806.8",
+      "test MSE, scaler fit on the 8 training weeks: 0.0"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The training days are scaled — the last step is missing. Scale the four\n  test days into <code>test_s</code> using the scaler the training days produced. The\n  scaled test values will land roughly 5.8 to 9 spreads above the training\n  mean; that drift is real, and the model deserves to see it.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — daily visitors to a new site. A newsletter\n# featured it on day 9, so the last four days sit far above the first eight.\nvisitors = np.array([62.0, 80.0, 68.0, 91.0, 75.0, 86.0, 71.0, 84.0,\n                     131.0, 150.0, 142.0, 160.0])\ntrain = visitors[:8]\ntest = visitors[8:]\n\n# The scaler learns from the training days only.\nmu = train.mean()\nsd = train.std()\ntrain_s = (train - mu) / sd\n\n# Last step: scale the four test days with the SAME mu and sd the training\n# days used — do not compute new statistics from the test days.\n# test_s = ...",
+      "testsSource": "def test_test_s_defined():\n    assert \"test_s\" in globals(), \"define a variable named test_s\"\n\ndef test_scaled_with_the_train_scaler():\n    assert \"test_s\" in globals(), \"define a variable named test_s\"\n    expected = [5.84, 7.899, 7.032, 8.983]\n    assert np.allclose(test_s, expected, atol=0.01), (\n        \"test_s must reuse mu and sd from the TRAINING days — fresh \"\n        \"statistics computed from the test days leak them into the scaler; \"\n        \"got \" + str([round(float(v), 3) for v in np.ravel(test_s)])\n    )",
+      "hints": [
+        "A scaler is just two numbers, `mu` and `sd` — and they are already computed. The test days get no vote on them.",
+        "`test_s = (test - mu) / sd` — the same formula as `train_s`, same mu, same sd."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — daily visitors to a new site. A newsletter\n# featured it on day 9, so the last four days sit far above the first eight.\nvisitors = np.array([62.0, 80.0, 68.0, 91.0, 75.0, 86.0, 71.0, 84.0,\n                     131.0, 150.0, 142.0, 160.0])\ntrain = visitors[:8]\ntest = visitors[8:]\n\n# The scaler learns from the training days only.\nmu = train.mean()\nsd = train.std()\ntrain_s = (train - mu) / sd\n\n# Last step: scale the four test days with the SAME mu and sd the training\n# days used — do not compute new statistics from the test days.\ntest_s = (test - mu) / sd"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a leak-free pipeline for eight flats: split them\n  (first six train, last two test), fit the scaler on the training flats\n  only, standardize both sets with it, fit rent against scaled area, and\n  print the test MSE. Two of the offered lines belong in no correct\n  solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_scaler_exists():\n    assert \"mu\" in globals() and \"sd\" in globals(), \"compute the scaler's mu and sd\"\n\ndef test_scaler_learned_from_train_only():\n    assert abs(mu - 56.333) < 0.01, (\n        \"mu must come from the six training flats only; got \" + repr(round(float(mu), 2))\n    )\n\ndef test_test_score():\n    assert abs(mse - 64.31) < 0.05, (\n        \"mse should be the two held-out flats scored against the fit; got \"\n        + str(round(float(mse), 2))\n    )",
+      "hints": [
+        "Split before anything learns: the slicing lines come right after the data, and `mu`/`sd` may only see the training slices.",
+        "Two offered lines feed ALL eight flats into the scaler or the fit — a leak-free pipeline uses neither."
+      ],
+      "solution": "import numpy as np\nsqm = np.array([38.0, 45.0, 52.0, 60.0, 68.0, 75.0, 82.0, 90.0])\nrent = np.array([769, 862, 844, 1004, 1034, 1080, 1144, 1211])\nx_train, x_test = sqm[:6], sqm[6:]\ny_train, y_test = rent[:6], rent[6:]\nmu, sd = x_train.mean(), x_train.std()\nm, b = np.polyfit((x_train - mu) / sd, y_train, 1)\npred = m * ((x_test - mu) / sd) + b\nmse = float(np.mean((y_test - pred) ** 2))\nprint(\"test MSE:\", round(mse, 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "sqm = np.array([38.0, 45.0, 52.0, 60.0, 68.0, 75.0, 82.0, 90.0])",
+        "rent = np.array([769, 862, 844, 1004, 1034, 1080, 1144, 1211])",
+        "x_train, x_test = sqm[:6], sqm[6:]",
+        "y_train, y_test = rent[:6], rent[6:]",
+        "mu, sd = x_train.mean(), x_train.std()",
+        "m, b = np.polyfit((x_train - mu) / sd, y_train, 1)",
+        "pred = m * ((x_test - mu) / sd) + b",
+        "mse = float(np.mean((y_test - pred) ** 2))",
+        "print(\"test MSE:\", round(mse, 2))"
+      ],
+      "parsonsDistractors": [
+        "mu, sd = sqm.mean(), sqm.std()",
+        "m, b = np.polyfit((sqm - mu) / sd, rent, 1)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>The three newest sales are supposed to stay untouched until scoring — but\n  this script&#39;s confident-looking number is inflated. One line is wrong;\n  find it and fix it. When fixed, the script prints what the fit, trained\n  only on the nine older sales, really scores on the three new ones.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — 12 flat sales, oldest first, prices in\n# thousands of dollars. Prices jumped this spring; the three newest sales\n# are the held-out test set.\nsqm = np.array([44.0, 51.0, 58.0, 63.0, 70.0, 76.0, 83.0, 89.0, 95.0,\n                61.0, 73.0, 86.0])\nprice = np.array([197.7, 204.3, 220.6, 224.0, 268.8, 301.8, 312.6, 335.5,\n                  358.7, 298.2, 367.2, 375.7])\n\ntest = np.arange(9, 12)\ntrain = np.arange(12)\n\nm, b = np.polyfit(sqm[train], price[train], 1)\npred = m * sqm[test] + b\nmse = float(np.mean((price[test] - pred) ** 2))\nprint(\"test MSE:\", round(mse, 2))",
+      "testsSource": "def test_score_exists():\n    assert \"mse\" in globals(), \"keep the mse computation and its print\"\n\ndef test_test_rows_unchanged():\n    assert [int(v) for v in test] == [9, 10, 11], (\n        \"the three newest sales stay the test set — the bug is not on that line\"\n    )\n\ndef test_fit_never_saw_the_test_rows():\n    assert abs(mse - 4587.93) < 0.05, (\n        \"train the fit on the nine older sales only; a fit that already saw \"\n        \"the three test sales scores them flatteringly; got \"\n        + str(round(float(mse), 2))\n    )",
+      "hints": [
+        "Count the rows the fit is allowed to learn from. Now count the rows in `train`.",
+        "`train = np.arange(9)` — rows 9, 10 and 11 must stay out of `np.polyfit`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — 12 flat sales, oldest first, prices in\n# thousands of dollars. Prices jumped this spring; the three newest sales\n# are the held-out test set.\nsqm = np.array([44.0, 51.0, 58.0, 63.0, 70.0, 76.0, 83.0, 89.0, 95.0,\n                61.0, 73.0, 86.0])\nprice = np.array([197.7, 204.3, 220.6, 224.0, 268.8, 301.8, 312.6, 335.5,\n                  358.7, 298.2, 367.2, 375.7])\n\ntest = np.arange(9, 12)\ntrain = np.arange(9)\n\nm, b = np.polyfit(sqm[train], price[train], 1)\npred = m * sqm[test] + b\nmse = float(np.mean((price[test] - pred) ** 2))\nprint(\"test MSE:\", round(mse, 2))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write <code>scale(v)</code>: the standardized value of <code>v</code> under the scaler that this\n  dataset&#39;s TRAINING window produces. Reproduce this table — and behave\n  consistently between and beyond its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">v</th>\n<th align=\"right\">scale(v)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">18.0</td>\n<td align=\"right\">-1.60</td>\n</tr>\n<tr>\n<td align=\"right\">30.0</td>\n<td align=\"right\">1.60</td>\n</tr>\n<tr>\n<td align=\"right\">40.0</td>\n<td align=\"right\">4.28</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data — daily orders at a small shop, 14 days.\n# The first 10 days are the training window; the scaler may learn from them\n# and nothing else. The last 4 days stay out of it entirely.\norders = np.array([21.0, 27.0, 19.0, 24.0, 30.0, 22.0, 26.0, 18.0, 25.0,\n                   28.0, 38.0, 41.0, 44.0, 40.0])\n\ndef scale(v):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert scale(18.0) is not None, (\n        \"scale should return the standardized value — add a return statement\"\n    )\n\ndef test_row_18():\n    assert abs(scale(18.0) - (-1.60)) < 0.01, (\n        \"scale(18.0) should be close to -1.60; got \"\n        + str(round(float(scale(18.0)), 4))\n    )\n\ndef test_row_30():\n    assert abs(scale(30.0) - 1.60) < 0.01, (\n        \"scale(30.0) should be close to 1.60 — if you got roughly 0.15, the \"\n        \"four big test days leaked into your mean and spread; got \"\n        + str(round(float(scale(30.0)), 4))\n    )\n\ndef test_row_40():\n    assert abs(scale(40.0) - 4.28) < 0.01, (\n        \"scale(40.0) should be close to 4.28; got \"\n        + str(round(float(scale(40.0)), 4))\n    )\n\ndef test_between_rows():\n    assert abs(scale(26.0) - 0.53) < 0.01, (\n        \"values between the rows must go through the same formula, not a row \"\n        \"lookup; got \" + str(round(float(scale(26.0)), 4))\n    )",
+      "hints": [
+        "Two numbers define the scaler: the mean and the standard deviation of the first 10 days — `orders[:10]`. The last 4 days get no say.",
+        "Compute `mu` and `sd` from `orders[:10]` once, then return `(v - mu) / sd`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data — daily orders at a small shop, 14 days.\n# The first 10 days are the training window; the scaler may learn from them\n# and nothing else. The last 4 days stay out of it entirely.\norders = np.array([21.0, 27.0, 19.0, 24.0, 30.0, 22.0, 26.0, 18.0, 25.0,\n                   28.0, 38.0, 41.0, 44.0, 40.0])\n\ntrain = orders[:10]\nmu = train.mean()\nsd = train.std()\n\ndef scale(v):\n    return (v - mu) / sd"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What is data leakage, in one sentence?",
+      "answer": "Any way information from the test rows influences a fitted step — scaler, feature choice, or model — before the score is computed."
+    },
+    {
+      "prompt": "Why do leaks always make the score look better, never worse?",
+      "answer": "The pipeline gains knowledge about the exact rows it will be graded on — knowledge a deployed system could never have. Extra answers about the exam raise the grade."
+    },
+    {
+      "prompt": "Which rows may a standardizer's mean and spread be computed from, and which rows does it then transform?",
+      "answer": "Computed from the training rows only — then applied unchanged to both training and test rows."
+    },
+    {
+      "prompt": "What is the golden ordering that prevents most leaks?",
+      "answer": "Split first, learn later: draw the train/test boundary before any step that learns from data, and keep every learned quantity inside the training rows."
+    },
+    {
+      "prompt": "A friend standardizes the whole dataset, then splits, then reports a great test score. What do you tell them?",
+      "answer": "The scaler saw the test rows, so the score is inflated. Refit the scaler on the training rows only and re-score — the honest number is the one production will see."
+    },
+    {
+      "prompt": "Is training the model itself on test rows a form of leakage?",
+      "answer": "Yes — the most direct form. Scaling leaks are the same disease in a subtler organ: something fitted saw rows it was later graded on."
+    }
+  ],
+  "approachesHtml": "<p>The discipline scales up: inside cross-validation every fold is its own\nsplit, so the scaler must be refit inside every fold — on that fold&#39;s\ntraining rows only:</p>\n<pre><code class=\"language-python\">for test_idx in folds:\n    train_idx = np.setdiff1d(idx, test_idx)\n    mu = x[train_idx].mean()\n    sd = x[train_idx].std()\n    x_s = (x - mu) / sd      # applied to all rows, learned from train only\n</code></pre>\n<p>Standardization is one member of a family that also includes fill-ins for\nmissing values, feature selection, and outlier thresholds. The test for any\nstep is a single question: could production compute this number at\nprediction time? If the answer requires future rows, it is a leak.</p>\n"
+}

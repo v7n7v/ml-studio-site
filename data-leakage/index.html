@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Data leakage is any route by which facts about your test rows reach the fitting process before scoring." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/data-leakage/" />
+    <title>Data Leakage — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Data Leakage</h1><section class="explainer prose"><p>Data leakage is any route by which facts about your test rows reach the
+fitting process before scoring. The test set&#39;s one job is to play the future
+— data the pipeline could not have seen. Leaks push the score in one
+direction: up. That is what makes them dangerous; an inflated score looks
+like good news and gets shipped.</p>
+<p>The subtle part is that the model is not the only thing you fit. A
+standardizer — subtract the mean, divide by the standard deviation (the
+typical distance from that mean) — must learn those two numbers from
+somewhere. Compute them on the whole dataset before splitting and the scaler
+has memorized pieces of the future: where later values sit, how widely they
+spread. The model still trains on training rows only, yet every input it
+sees was built with knowledge no deployed system could have.</p>
+<p>In the example the difference is not subtle. The data drifts — test weeks
+far hotter than the cool late-training weeks — but the week feature carries
+the leak: the leaky scaler saw weeks 9-24, so the week column&#39;s spread
+roughly triples, far-future test weeks stop looking far away, and their
+nearest neighbors flip from cold weeks 6-8 to warm weeks 3-5. Test weeks
+quietly get neighbors they would never have in production.
+Scored leaky, the pipeline looks fine. Scored honestly — scaler fit on the 8
+training weeks, which is everything a deployed model would have — it fails
+loudly. The honest number is the one production will deliver.</p>
+<p>The rule that prevents the disease: split first, learn later.
+Anything learned from data — a scaler&#39;s mean, fill-ins for missing values,
+which features to keep, the model itself — is learned inside the training
+rows and only applied to the test rows.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed — not a
+# real shop. A bike-rental stand's first 24 weeks: week number, average
+# afternoon temperature in °C, and bikes rented. The model was fitted after
+# week 8 and then left to run: weeks 1-8 are training, weeks 9-24 the test.
+week = np.arange(1.0, 25.0)
+temp = np.array([26.0, 29.0, 25.0, 30.0, 27.0, 14.0, 13.0, 15.0,
+                 27.0, 30.0, 26.0, 29.0, 31.0, 28.0, 27.0, 25.0,
+                 30.0, 29.0, 26.0, 28.0, 31.0, 27.0, 29.0, 28.0])
+rentals = np.array([138, 164, 132, 178, 142, 51, 38, 65,
+                    162, 188, 153, 172, 193, 173, 152, 144,
+                    180, 181, 143, 162, 190, 158, 162, 166])
+
+X = np.column_stack([week, temp])
+train = np.arange(8)
+test = np.arange(8, 24)
+
+# The model: predict a week's rentals as the average of the 3 most similar
+# training weeks — &quot;similar&quot; meaning closest in the two SCALED features.
+def predictions(Xs):
+    preds = []
+    for i in test:
+        d = np.sqrt(((Xs[train] - Xs[i]) ** 2).sum(axis=1))
+        nearest = np.argsort(d)[:3]
+        preds.append(rentals[train][nearest].mean())
+    return np.array(preds)
+
+def score(mu, sd):
+    Xs = (X - mu) / sd
+    return float(np.mean((rentals[test] - predictions(Xs)) ** 2))
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([week, rentals]).tolist(),
+    &quot;xlabel&quot;: &quot;week&quot;,
+    &quot;ylabel&quot;: &quot;bikes rented&quot;,
+})
+
+# Leaky: the scaler learns its mean and spread from ALL 24 weeks — including
+# the 16 weeks that are supposed to be the unseen future.
+print(&quot;test MSE, scaler fit on all 24 weeks:&quot;, round(score(X.mean(axis=0), X.std(axis=0)), 1))
+
+# Honest: the scaler learns from the 8 training weeks — everything a deployed
+# model could have. Same data, same model, same code otherwise.
+print(&quot;test MSE, scaler fit on the 8 training weeks:&quot;, round(score(X[train].mean(axis=0), X[train].std(axis=0)), 1))</code></pre></section></article></main></div>
+  </body>
+</html>

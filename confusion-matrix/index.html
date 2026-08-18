@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A camera inspector calls every part coming off the line defective or OK ." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/confusion-matrix/" />
+    <title>Confusion Matrix — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Confusion Matrix</h1><section class="explainer prose"><p>A camera inspector calls every part coming off the line <strong>defective</strong> or
+<strong>OK</strong>. Accuracy — right calls out of all calls — says how often it is right,
+never <em>how</em> it is wrong. Passing a cracked part and flagging a good one are
+both errors, and they cost different money.</p>
+<p>A <strong>confusion matrix</strong> is the full ledger. Sort every prediction by two
+questions — what was true, and what did the model say — and you get four
+cells:</p>
+<ul>
+<li><strong>True positive (TP)</strong>: truly defective, flagged. A catch.</li>
+<li><strong>False positive (FP)</strong>: actually OK, still flagged. A false alarm — a good
+part re-inspected for nothing.</li>
+<li><strong>False negative (FN)</strong>: truly defective, passed. A miss — a bad part ships.</li>
+<li><strong>True negative (TN)</strong>: actually OK, passed. Correctly cleared.</li>
+</ul>
+<p><strong>Positive</strong> means the class you are hunting — here, defective — not good
+news. Read the pair back to front: a false <em>positive</em> is an alarm that was
+false; a false <em>negative</em> is an all-clear that was false.</p>
+<p>Every part lands in exactly one cell, so the four counts sum to the batch
+size — a free sanity check. Accuracy is TP + TN out of everything: it merges
+the two error cells, which is precisely what it hides.</p>
+<p>Counting a cell is one line of NumPy. A comparison like <code>y_true == 1</code> marks
+the parts where a condition holds, <code>&amp;</code> keeps the parts where both of its
+sides hold, and <code>np.sum</code> counts the marks — so
+<code>np.sum((y_true == 1) &amp; (y_pred == 0))</code> counts the missed defects.</p>
+<p>Read the finished matrix one row at a time: each row is a truth, split by
+what the model said about it. Every classification metric from here on is
+arithmetic on these four counts.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not a real
+# production line. A camera inspector on a 40-part batch: 1 = defective,
+# 0 = OK. A human auditor re-checked every part, so y_true is the truth.
+# 12 parts are truly defective; the camera flags 11.
+y_true = np.array([1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0,
+                   0, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0])
+y_pred = np.array([1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+                   0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0])
+
+# Every part lands in exactly one of four cells: truth x prediction.
+tp = np.sum((y_true == 1) &amp; (y_pred == 1))   # defective, flagged — caught
+fp = np.sum((y_true == 0) &amp; (y_pred == 1))   # OK, flagged — false alarm
+fn = np.sum((y_true == 1) &amp; (y_pred == 0))   # defective, passed — missed
+tn = np.sum((y_true == 0) &amp; (y_pred == 0))   # OK, passed — correctly cleared
+
+print(&quot;parts inspected:&quot;, int(tp + fp + fn + tn))
+print()
+print(f&quot;{'':14}{'flagged':&gt;9}{'passed':&gt;9}&quot;)
+print(f&quot;{'defective':14}{int(tp):&gt;9}{int(fn):&gt;9}&quot;)
+print(f&quot;{'OK':14}{int(fp):&gt;9}{int(tn):&gt;9}&quot;)
+print()
+print(&quot;TP:&quot;, int(tp), &quot;FP:&quot;, int(fp), &quot;FN:&quot;, int(fn), &quot;TN:&quot;, int(tn))</code></pre></section></article></main></div>
+  </body>
+</html>

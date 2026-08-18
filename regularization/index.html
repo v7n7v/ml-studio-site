@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="An overfit polynomial has a tell: enormous coefficients — the multipliers on x, x squared and so on." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/regularization/" />
+    <title>Regularization — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Regularization</h1><section class="explainer prose"><p>An overfit polynomial has a tell: enormous <strong>coefficients</strong> — the
+multipliers on x, x squared and so on. To thread every training point, the
+curve must swing violently, and violent swings take huge multipliers with
+alternating signs. Regularization turns that observation into a dial: keep
+least squares, but charge a price for coefficient size.</p>
+<p><strong>Ridge regression</strong> minimizes the training mean squared error — the average
+squared miss — plus a penalty: lambda times the sum of squared coefficients.
+<strong>Lambda</strong> (λ) is just a number you choose, the price per unit of
+coefficient size. At λ = 0 the price is zero and ordinary least squares
+comes back. As λ grows, big multipliers stop paying for themselves and the
+fit calms down.</p>
+<p>The mechanics stay one line. Least squares solves the normal equations built
+from X-transpose-X — a small square matrix recording how the feature columns
+overlap. Ridge solves the same system with λ added down the diagonal, which
+also steadies near-redundant columns, like x cubed and x to the fifth, that
+otherwise fight over credit.</p>
+<p>Two habits keep the penalty fair. <strong>Standardize</strong> the columns first —
+subtract each column&#39;s mean, divide by its spread — because a single λ
+charges every coefficient the same rate, which is only just when the columns
+share a scale. And never penalize the intercept: it is the baseline level of
+y, not a wiggle.</p>
+<p>Watch the example: as λ climbs from 0 to 10, the total coefficient size
+collapses from hundreds to about twelve while training error climbs roughly
+thirty-five-fold. That trade is the point —
+training fit surrendered for steadiness. Choosing λ is
+a job for held-out data; the training score always votes for λ = 0.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed — not a
+# real trial. 12 tomato plants: fertilizer dose in grams, final height in cm.
+dose = np.array([2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0,
+                 22.0, 24.0])
+height = np.array([40.8, 53.4, 61.5, 73.5, 81.3, 93.6, 88.8, 95.8, 91.6,
+                   90.6, 82.5, 75.7])
+
+# Five polynomial columns: dose, dose^2, ..., dose^5 — standardized so one
+# penalty knob charges every column at the same rate. Target centered so no
+# intercept needs solving (or penalizing).
+X = np.column_stack([dose ** p for p in range(1, 6)])
+X = (X - X.mean(axis=0)) / X.std(axis=0)
+yc = height - height.mean()
+
+for lam in [0.0, 0.1, 1.0, 10.0]:
+    # Ridge closed form: least squares with lam added down the diagonal.
+    w = np.linalg.solve(X.T @ X + lam * np.eye(5), X.T @ yc)
+    pred = X @ w + height.mean()
+    mse = float(np.mean((height - pred) ** 2))
+    size = float(np.abs(w).sum())
+    print(&quot;lam&quot;, lam, &quot;| coefficient size:&quot;, round(size, 1), &quot;| train MSE:&quot;, round(mse, 2))</code></pre></section></article></main></div>
+  </body>
+</html>

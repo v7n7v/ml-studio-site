@@ -1,0 +1,131 @@
+{
+  "meta": {
+    "uuid": "451dc7a8-d77d-4f83-8384-7ed1a35ac85b",
+    "slug": "bias-variance",
+    "title": "Bias and Variance",
+    "concepts": [
+      "bias-variance"
+    ],
+    "prerequisites": [
+      "overfitting"
+    ],
+    "practices": [
+      "overfitting"
+    ],
+    "confusable_with": [
+      "overfitting"
+    ],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 17
+  },
+  "explainerHtml": "<p>Overfitting showed one model failing on one dataset. Bias and variance ask a\nsharper question: if you could collect the dataset again — same underlying\ncurve, fresh noise — would the model give the same answer?</p>\n<p>The example does exactly that, 100 times. Because the data is synthetic, the\ntrue curve is known, so we can <strong>resample</strong>: keep the true values, add fresh\nnoise, refit, and each time ask both models the same question — what is the\nscore at 6.5 practice hours?</p>\n<p>Two numbers summarize the pile of 100 answers. <strong>Bias</strong> is how far the average\nanswer sits from the true value — the error a model keeps even with unlimited\nretries, because its shape is too rigid to follow the curve. <strong>Variance</strong> is\nthe <strong>spread</strong> of the answers, measured as their standard deviation — the\ntypical distance of one answer from the average answer. It says how much the\nmodel flinches when the noise changes.</p>\n<p>The straight line averages 60.7 against a true value of 70.6, with spread 1.7.\nIt is reliably wrong: too rigid to bend, so fresh noise barely moves it, but\nthe miss is built in. The degree-9 curve averages 71.4 — almost no bias — with\nspread 4.4: right on average, wrong in any particular run, because it bends\ntoward whichever noise it happened to see. That is the <strong>tradeoff</strong>: bend\nbudget buys off bias and pays in variance.</p>\n<p>You only ever collect one real dataset — one draw from this pile. The spread\nis invisible in it, yet still real: it is the part of your model&#39;s answer that\nwould have come out different on a different sample. Overfitting, from the\nlast page, is what high variance looks like from the inside of a single\ndataset.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline for this lesson: practice\n# hours vs skill score (points). y_true holds the TRUE curve's value at each\n# x - knowable only because the data is synthetic. true_at_65 is the same\n# generating formula evaluated at x = 6.5, computed offline.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\ntrue_at_65 = 70.6\n\n# Resample 100 times: same true curve, fresh noise each round. Fit both\n# models on the SAME noisy dataset, ask each for its answer at x = 6.5.\nrng = np.random.default_rng(3)\npreds_1, preds_9 = [], []\nfor _ in range(100):\n    y = y_true + rng.normal(0, 6.0, y_true.size)\n    preds_1.append(np.polyval(np.polyfit(x, y, 1), 6.5))\n    preds_9.append(np.polyval(np.polyfit(x, y, 9), 6.5))\n\n# One resample's fits, for the plot (the loop's last dataset).\nc1, c9 = np.polyfit(x, y, 1), np.polyfit(x, y, 9)\ncurve = np.linspace(1.0, 12.0, 120)\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([x, y]).tolist(),\n    \"lines\": [\n        {\"m\": float(c1[0]), \"b\": float(c1[1]), \"label\": \"degree 1 (one resample)\"},\n        {\"points\": np.column_stack([curve, np.polyval(c9, curve)]).tolist(),\n         \"label\": \"degree 9 (one resample)\"},\n    ],\n    \"xlabel\": \"practice hours\",\n    \"ylabel\": \"skill score (points)\",\n})\n\nprint(\"true value at x = 6.5:\", true_at_65)\nprint(\"degree 1: average answer\", round(np.mean(preds_1), 1),\n      \"| spread\", round(np.std(preds_1), 1))\nprint(\"degree 9: average answer\", round(np.mean(preds_9), 1),\n      \"| spread\", round(np.std(preds_9), 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "degree 9: average answer 71.4 | spread 0.0",
+      "degree 9: average answer 71.4 | spread 4.4",
+      "degree 9: average answer 60.7 | spread 1.7"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The 100 resampled fits are collected. The last step is missing: measure the\n  spread of each model&#39;s answers — the standard deviation of the predictions —\n  storing them in <code>spread_1</code> and <code>spread_9</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\nrng = np.random.default_rng(3)\npreds_1, preds_9 = [], []\nfor _ in range(100):\n    y = y_true + rng.normal(0, 6.0, y_true.size)\n    preds_1.append(np.polyval(np.polyfit(x, y, 1), 6.5))\n    preds_9.append(np.polyval(np.polyfit(x, y, 9), 6.5))\n\n# Last step: the spread (standard deviation) of each pile of 100 answers.\n# spread_1 = ...\n# spread_9 = ...",
+      "testsSource": "def test_spreads_defined():\n    assert \"spread_1\" in globals(), (\n        \"define spread_1 - the standard deviation of the 100 degree-1 answers\"\n    )\n    assert \"spread_9\" in globals(), (\n        \"define spread_9 - the standard deviation of the 100 degree-9 answers\"\n    )\n\ndef test_spread_1_value():\n    assert \"spread_1\" in globals(), (\n        \"define spread_1 - the standard deviation of the 100 degree-1 answers\"\n    )\n    assert abs(spread_1 - 1.71) < 0.3, (\n        \"spread_1 should be np.std(preds_1) - how widely the straight \"\n        \"line's 100 answers scatter; got \" + repr(round(float(spread_1), 2))\n    )\n\ndef test_spread_9_value():\n    assert \"spread_9\" in globals(), (\n        \"define spread_9 - the standard deviation of the 100 degree-9 answers\"\n    )\n    assert abs(spread_9 - 4.4) < 0.5, (\n        \"spread_9 should be np.std(preds_9) - how widely the degree-9 \"\n        \"curve's 100 answers scatter; got \" + repr(round(float(spread_9), 2))\n    )",
+      "hints": [
+        "Each list holds 100 answers to the same question. The spread of a pile of numbers is its standard deviation.",
+        "`np.std(preds_1)` — one call per pile."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\nrng = np.random.default_rng(3)\npreds_1, preds_9 = [], []\nfor _ in range(100):\n    y = y_true + rng.normal(0, 6.0, y_true.size)\n    preds_1.append(np.polyval(np.polyfit(x, y, 1), 6.5))\n    preds_9.append(np.polyval(np.polyfit(x, y, 9), 6.5))\n\n# Last step: the spread (standard deviation) of each pile of 100 answers.\nspread_1 = np.std(preds_1)\nspread_9 = np.std(preds_9)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: resample the dataset 200 times with\n  a seeded generator — fresh noise on the true values each round — fit a\n  straight line each time, collect its prediction at x = 4.5, and print the\n  spread of the 200 answers rounded to two decimals. Two of the offered lines\n  belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_collected_200_answers():\n    assert \"preds\" in globals(), (\n        \"collect the 200 predictions in a list named preds\"\n    )\n    assert len(preds) == 200, (\n        \"run 200 rounds, appending one prediction per round; \"\n        \"got \" + repr(len(preds)) + \" predictions\"\n    )\n\ndef test_answers_center():\n    assert \"preds\" in globals(), (\n        \"collect the 200 predictions in a list named preds\"\n    )\n    assert abs(np.mean(preds) - 44.06) < 0.5, (\n        \"each round should fit the fresh noisy y - not y_true itself - and \"\n        \"predict at x = 4.5; got average \" + repr(round(float(np.mean(preds)), 2))\n    )\n\ndef test_spread_value():\n    assert \"spread\" in globals(), (\n        \"compute spread - the standard deviation of the 200 predictions\"\n    )\n    assert abs(spread - 1.42) < 0.15, (\n        \"spread should be np.std(preds) - the scatter of the 200 \"\n        \"predictions, not of the data; got \" + repr(round(float(spread), 2))\n    )",
+      "hints": [
+        "Order: data, generator, empty list, then the loop (noise, fit, append), then the spread of the collected answers.",
+        "The noise must be added to `y_true` fresh each round, and `spread` must measure the list of predictions — not `y`, which is just the last round's dataset."
+      ],
+      "solution": "import numpy as np\nx = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])\ny_true = np.array([30.0, 38.0, 44.0, 48.0, 50.0, 50.0, 48.0, 44.0])\nrng = np.random.default_rng(5)\npreds = []\nfor _ in range(200):\n    y = y_true + rng.normal(0, 4.0, y_true.size)\n    m, b = np.polyfit(x, y, 1)\n    preds.append(m * 4.5 + b)\nspread = np.std(preds)\nprint(\"spread of 200 answers at x = 4.5:\", round(spread, 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "x = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])",
+        "y_true = np.array([30.0, 38.0, 44.0, 48.0, 50.0, 50.0, 48.0, 44.0])",
+        "rng = np.random.default_rng(5)",
+        "preds = []",
+        "for _ in range(200):",
+        "    y = y_true + rng.normal(0, 4.0, y_true.size)",
+        "    m, b = np.polyfit(x, y, 1)",
+        "    preds.append(m * 4.5 + b)",
+        "spread = np.std(preds)",
+        "print(\"spread of 200 answers at x = 4.5:\", round(spread, 2))"
+      ],
+      "parsonsDistractors": [
+        "    y = y_true",
+        "spread = np.std(y)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script is meant to measure a straight line&#39;s variance at x = 6.5 across\n  100 resampled datasets. It runs, but the spread it prints is 0.0 — as if the\n  model never flinched at all. One line is wrong: find it and fix it.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\npreds = []\nfor _ in range(100):\n    rng = np.random.default_rng(17)\n    y = y_true + rng.normal(0, 6.0, y_true.size)\n    m, b = np.polyfit(x, y, 1)\n    preds.append(m * 6.5 + b)\n\nspread = np.std(preds)\nprint(\"average answer:\", round(np.mean(preds), 1))\nprint(\"spread:\", round(spread, 2))",
+      "testsSource": "def test_all_rounds_kept():\n    assert len(preds) == 100, (\n        \"keep all 100 rounds; got \" + repr(len(preds)) + \" predictions\"\n    )\n\ndef test_average_answer_settles():\n    assert abs(np.mean(preds) - 60.56) < 0.5, (\n        \"once every round draws fresh noise from one generator created \"\n        \"before the loop, the average of the 100 answers settles near 60.6; \"\n        \"got average \" + repr(round(float(np.mean(preds)), 2))\n    )\n\ndef test_spread_sees_different_datasets():\n    assert abs(spread - 1.99) < 0.2, (\n        \"spread should measure how the answer moves across 100 DIFFERENT \"\n        \"noisy datasets - create the generator once, before the loop, so \"\n        \"every round draws fresh noise; got \" + repr(round(float(spread), 2))\n    )",
+      "hints": [
+        "A seeded generator restarts its \"random\" sequence from the beginning every time it is created. Where is this one created?",
+        "Creating `np.random.default_rng(17)` inside the loop hands every round the identical noise, so all 100 datasets — and all 100 answers — are the same. Create it once, before the loop."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\nrng = np.random.default_rng(17)\npreds = []\nfor _ in range(100):\n    y = y_true + rng.normal(0, 6.0, y_true.size)\n    m, b = np.polyfit(x, y, 1)\n    preds.append(m * 6.5 + b)\n\nspread = np.std(preds)\nprint(\"average answer:\", round(np.mean(preds), 1))\nprint(\"spread:\", round(spread, 2))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>prediction_spread(degree)</code> that reproduces this table — a\n  model&#39;s variance at x = 6.5, measured by resampling — and behaves\n  consistently for degrees between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">degree</th>\n<th align=\"right\">prediction_spread(degree)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">1</td>\n<td align=\"right\">1.62</td>\n</tr>\n<tr>\n<td align=\"right\">4</td>\n<td align=\"right\">3.08</td>\n</tr>\n<tr>\n<td align=\"right\">9</td>\n<td align=\"right\">4.06</td>\n</tr>\n</tbody></table>\n<p>  The procedure behind the table, exactly: create <code>np.random.default_rng(21)</code>\n  once inside the function; for 60 rounds add <code>rng.normal(0, 6.0,   y_true.size)</code> to <code>y_true</code>, fit a polynomial of the given degree on <code>x</code>, and\n  record its value at 6.5; return the standard deviation of the 60 recorded\n  values.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\ndef prediction_spread(degree):\n    ...",
+      "testsSource": "def test_prediction_spread_defined():\n    assert \"prediction_spread\" in globals(), (\n        \"define a function named prediction_spread\"\n    )\n\ndef test_prediction_spread_returns():\n    assert \"prediction_spread\" in globals(), (\n        \"define a function named prediction_spread\"\n    )\n    r = prediction_spread(1)\n    assert r is not None, (\n        \"prediction_spread must return the standard deviation of the 60 \"\n        \"answers - add a return statement\"\n    )\n\ndef test_degree_1():\n    r = prediction_spread(1)\n    assert r is not None, (\n        \"prediction_spread must return the standard deviation of the 60 \"\n        \"answers - add a return statement\"\n    )\n    assert abs(r - 1.62) < 0.25, (\n        \"prediction_spread(1) should resample 60 times with the seed-21 \"\n        \"generator and spread the degree-1 answers at x = 6.5; \"\n        \"got \" + repr(round(float(r), 2))\n    )\n\ndef test_degree_4():\n    r = prediction_spread(4)\n    assert abs(r - 3.08) < 0.3, (\n        \"prediction_spread(4) should follow the same procedure at degree 4; \"\n        \"got \" + repr(round(float(r), 2))\n    )\n\ndef test_degree_9():\n    r = prediction_spread(9)\n    assert abs(r - 4.06) < 0.5, (\n        \"prediction_spread(9) should follow the same procedure at degree 9; \"\n        \"got \" + repr(round(float(r), 2))\n    )\n\ndef test_between_rows():\n    r = prediction_spread(2)\n    assert r is not None, (\n        \"prediction_spread must return the standard deviation of the 60 \"\n        \"answers - add a return statement\"\n    )\n    assert abs(r - 2.73) < 0.25, (\n        \"degrees between the table rows must run the same resampling \"\n        \"procedure, not a lookup of the table; \"\n        \"got \" + repr(round(float(r), 2))\n    )",
+      "hints": [
+        "The loop is the example's loop with one degree instead of two: fresh noise on y_true, fit, record the value at 6.5. Collect the 60 answers, then return their np.std.",
+        "Create the generator inside the function, before the loop — `rng = np.random.default_rng(21)` — so every call replays the same 60 datasets."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic setup as the example above.\nx = np.arange(1.0, 13.0)\ny_true = np.array([34.2, 44.6, 53.4, 60.4, 65.8, 69.4, 71.4, 71.6,\n                   70.2, 67.0, 62.2, 55.6])\n\ndef prediction_spread(degree):\n    rng = np.random.default_rng(21)\n    preds = []\n    for _ in range(60):\n        y = y_true + rng.normal(0, 6.0, y_true.size)\n        preds.append(np.polyval(np.polyfit(x, y, degree), 6.5))\n    return np.std(preds)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What is variance here, in plain terms - and what would you have to do to see it in real life?",
+      "answer": "How much a model's answer swings when it is refitted on a fresh sample of the same situation. Seeing it requires many datasets, which is why the example resamples - one dataset shows one answer, never the swing."
+    },
+    {
+      "prompt": "What is bias, in plain terms?",
+      "answer": "The miss that survives averaging: how far the model's average answer, over many resampled datasets, sits from the true value. It comes from the model's shape being too rigid, not from noise."
+    },
+    {
+      "prompt": "Degree 1 averaged 60.7 against a true 70.6, with spread 1.7. Diagnose it.",
+      "answer": "High bias, low variance - underfitting. The line cannot bend, so fresh noise barely moves it, but its built-in miss of about 10 points never goes away."
+    },
+    {
+      "prompt": "Degree 9 averaged 71.4 with spread 4.4. Diagnose it.",
+      "answer": "Low bias, high variance. On average it lands on the truth, but any single fit may sit several points off, because the curve bends toward whichever noise it saw."
+    },
+    {
+      "prompt": "You will only ever collect one real dataset. Why does variance still matter?",
+      "answer": "Your one dataset is one draw from the pile. A high-variance model's answer would have been different on a different draw - that invisible spread is uncertainty your single number silently carries."
+    },
+    {
+      "prompt": "How does overfitting relate to bias and variance?",
+      "answer": "Overfitting is high variance seen from inside a single dataset: the flexible model bends to this sample's noise, which is exactly why its answer would change on the next sample."
+    }
+  ],
+  "approachesHtml": "<p>The bias half of the story can be measured with the same loop: the average\nanswer minus the truth. With the example&#39;s <code>preds_1</code> and <code>preds_9</code>:</p>\n<pre><code class=\"language-python\">bias_1 = np.mean(preds_1) - true_at_65\nbias_9 = np.mean(preds_9) - true_at_65\nprint(&quot;degree 1 bias:&quot;, round(float(bias_1), 1),\n      &quot;| degree 9 bias:&quot;, round(float(bias_9), 1))\n</code></pre>\n<p>The classic decomposition says expected squared error on fresh data splits\ninto bias squared, plus variance, plus irreducible noise. The two knobs trade\nagainst each other; the noise term is the floor no model choice can go under.</p>\n"
+}

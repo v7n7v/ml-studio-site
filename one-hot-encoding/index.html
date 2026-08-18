@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Models compute with numbers, but many real columns are categories — labels from a fixed set, like a commute mode that is bike, bus, car or walk." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/one-hot-encoding/" />
+    <title>One-Hot Encoding — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">One-Hot Encoding</h1><section class="explainer prose"><p>Models compute with numbers, but many real columns are <strong>categories</strong> —
+labels from a fixed set, like a commute mode that is bike, bus, car or walk.
+A category is not a quantity: no mode is &quot;larger&quot; than another.</p>
+<p>The tempting shortcut is <strong>integer coding</strong> — plain practice: number the
+labels bike = 0, bus = 1, car = 2, walk = 3. The numbers fit in an array, but
+they smuggle in claims the labels never made: that the categories have an
+order, and that the gap from bike to bus equals the gap from bus to car. A
+linear model multiplies each feature by a single weight, so with integer
+codes it is forced to predict equally spaced effects for the four modes, in
+whatever order you happened to list them. Reorder the list and you get a
+different model — the model is reading meaning out of bookkeeping.</p>
+<p><strong>One-hot encoding</strong> removes the fake arithmetic. Give each category its own
+column; each row gets a single 1 — the &quot;hot&quot; one — in its category&#39;s column
+and 0 everywhere else. Four categories, four columns. Now each category
+carries its own weight, and no order or spacing is implied.</p>
+<p>The NumPy trick for building it: <code>np.eye(4)</code> is the 4-by-4 <strong>identity
+matrix</strong> — plain practice: a grid whose row i is exactly the one-hot vector
+for category i. Indexing it with the whole array of codes, <code>np.eye(4)[codes]</code>,
+picks the right row for every data point in one vectorized step.</p>
+<p>One honest bonus: the column sums of a one-hot matrix are the counts of each
+category — plain integers you can check by eye.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not survey
+# answers. How 8 people get to work, recorded as text labels.
+modes = [&quot;bus&quot;, &quot;bike&quot;, &quot;car&quot;, &quot;bus&quot;, &quot;walk&quot;, &quot;car&quot;, &quot;bus&quot;, &quot;bike&quot;]
+
+# A fixed category order gives every label a column number.
+categories = [&quot;bike&quot;, &quot;bus&quot;, &quot;car&quot;, &quot;walk&quot;]
+codes = np.array([categories.index(m) for m in modes])
+print(&quot;codes:&quot;, codes)
+
+# Integer codes read like quantities — as if car (2) were bike (0) plus two.
+# One-hot replaces each code with a row of the identity matrix: all zeros,
+# a single 1 in the category's own column.
+onehot = np.eye(len(categories), dtype=int)[codes]
+print(&quot;first row (bus):&quot;, onehot[0])
+print(&quot;shape:&quot;, onehot.shape)
+
+# Column sums are honest per-category counts.
+counts = onehot.sum(axis=0)
+print(&quot;bike bus car walk -&gt;&quot;, counts)</code></pre></section></article></main></div>
+  </body>
+</html>

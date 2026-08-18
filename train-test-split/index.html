@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A fitted line gets to grade its own homework when you score it on the rows it was fitted to." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/train-test-split/" />
+    <title>Train/Test Split — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Train/Test Split</h1><section class="explainer prose"><p>A fitted line gets to grade its own homework when you score it on the rows it
+was fitted to. Train/test split keeps the grade honest: shuffle the rows, hide
+some, fit on the rest, and score on the hidden ones.</p>
+<p>The mechanics are three moves. First, a <strong>permutation</strong> — a shuffled ordering
+of the row numbers — so nothing about the file&#39;s original order (data often
+arrives sorted by size, date or price) decides who lands where. Second, the
+split: the first slice of shuffled rows is the <strong>training set</strong> — the rows the
+fit is allowed to see; the rest is the <strong>test set</strong> — rows locked away until
+scoring time. Third, one fit on the training rows, then the same line&#39;s mean
+squared error (average squared miss) on each set.</p>
+<p>The <strong>train score</strong> answers &quot;how closely did the line bend to the data it
+saw?&quot; The <strong>test score</strong> answers the question you actually care about: &quot;how
+far off will this line be on a home it has never seen?&quot; The gap between them
+is the price of memorization — here 190.6 against 267.6. A small gap says the
+line learned shape, not noise.</p>
+<p>Seeding the shuffle — <code>np.random.default_rng(7)</code> — makes the &quot;random&quot; order
+identical on every run, so a split can be reproduced and argued about.</p>
+<p>Two habits. Never fit anything on test rows. And do not keep re-checking the
+test score while tweaking — every peek makes it less unseen. When one split
+feels too lucky or unlucky, the fix is cross-validation — repeating the split
+so every row takes a turn being hidden. That is a later page, not this one.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline for this lesson — not a
+# survey of real sales. 24 homes: floor area in square metres, price in
+# thousands of dollars.
+size = np.array([ 59,  60,  61,  66,  75,  78, 106, 116, 117, 118, 127, 129,
+                 131, 152, 158, 162, 165, 169, 171, 173, 182, 185, 196, 204])
+price = np.array([209.7, 232.4, 222.4, 210.0, 256.3, 238.7, 345.0, 352.9,
+                  352.8, 346.0, 405.1, 384.0, 383.9, 438.9, 471.0, 478.0,
+                  486.6, 497.1, 534.7, 491.4, 512.4, 514.3, 569.5, 599.7])
+
+# A seeded shuffle: the same &quot;random&quot; order every run, so the split is
+# reproducible. order holds the row numbers 0-23, shuffled.
+order = np.random.default_rng(7).permutation(size.size)
+train = order[:18]      # first 18 shuffled rows -&gt; the fit may see these
+test = order[18:]       # last 6 shuffled rows   -&gt; hidden until scoring
+
+# Fit ONLY on the training rows.
+m, b = np.polyfit(size[train], price[train], 1)
+print(&quot;slope:&quot;, round(m, 3), &quot;| intercept:&quot;, round(b, 1))
+
+# Score the same line on both sets: mean squared error = average squared miss.
+train_mse = np.mean((price[train] - (m * size[train] + b)) ** 2)
+test_mse = np.mean((price[test] - (m * size[test] + b)) ** 2)
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([size, price]).tolist(),
+    &quot;lines&quot;: [{&quot;m&quot;: float(m), &quot;b&quot;: float(b), &quot;label&quot;: &quot;fit (train rows only)&quot;}],
+    &quot;xlabel&quot;: &quot;size (m²)&quot;,
+    &quot;ylabel&quot;: &quot;price ($k)&quot;,
+})
+print(&quot;train MSE:&quot;, round(train_mse, 1))
+print(&quot;test MSE:&quot;, round(test_mse, 1))</code></pre></section></article></main></div>
+  </body>
+</html>

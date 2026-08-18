@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "349fd301-780d-43ca-abe8-4e6c401efe87",
+    "slug": "roc-auc",
+    "title": "ROC and AUC",
+    "concepts": [
+      "roc-auc"
+    ],
+    "prerequisites": [
+      "precision-recall"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "precision-recall"
+    ],
+    "confusable_with": [
+      "precision-recall"
+    ],
+    "difficulty": 4,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 20
+  },
+  "explainerHtml": "<p>Pick one threshold and you get one pair of counts. The <strong>ROC curve</strong> refuses\nto pick: it sweeps the cutoff across every score the model produced and\nrecords, at each stop, two rates.</p>\n<p>The <strong>true positive rate (TPR)</strong> — of the 10 actually-positive cases, the\nfraction the current cutoff catches. That is recall under another name. The\n<strong>false positive rate (FPR)</strong> — of the 10 actually-negative cases, the\nfraction wrongly flagged. Each cutoff becomes one point (FPR, TPR); joined\nup, the points draw a curve from (0, 0), the bar nobody clears, to (1, 1),\nthe bar everyone clears.</p>\n<p>A useless scorer moves both rates together — by the time it flags 3 of 10\nnegatives it has only caught about 3 of 10 positives — tracing the diagonal.\nA good one catches positives before it accumulates false alarms, bowing the\ncurve toward the top-left corner.</p>\n<p><strong>AUC — area under the curve</strong> — compresses the sweep into one number. The\nexample computes it with the <strong>trapezoid rule</strong>: cut the region under the\ncurve into vertical strips, treat each strip&#39;s top edge as straight, add up\nthe strip areas. AUC 0.5 is coin-flip ranking; 1.0 means every positive\nscored above every negative.</p>\n<p>AUC has a second reading worth memorising: it is the probability that a\nrandomly chosen positive scores higher than a randomly chosen negative. It\nmeasures ranking quality, nothing else.</p>\n<p>Note what it deliberately ignores: the threshold (it sweeps them all) and how\nrare positives are (both rates stay inside one class). That separates it from\nprecision, which mixes the classes — and it is why a high AUC can coexist\nwith a swamped alarm queue when positives are rare.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson - not real patients.\n# A screening model scored 20 tissue samples; label 1 = actually abnormal.\nscore = np.array([0.69, 0.68, 0.59, 0.61, 0.91, 0.72, 0.86, 0.89, 0.39, 0.31,\n                  0.58, 0.22, 0.15, 0.84, 0.29, 0.07, 0.42, 0.55, 0.36, 0.21])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\n# Sweep the cutoff from above every score down to the lowest one.\nthresholds = np.concatenate([[1.01], np.sort(score)[::-1]])\ntpr = []\nfpr = []\nfor t in thresholds:\n    flagged = score >= t\n    tpr.append(np.sum(flagged & (label == 1)) / np.sum(label == 1))\n    fpr.append(np.sum(flagged & (label == 0)) / np.sum(label == 0))\ntpr = np.array(tpr)\nfpr = np.array(fpr)\n\n# Area under the curve, by the trapezoid rule:\n# each strip's width times the average of the two heights it spans.\nauc = float(np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2))\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"lines\": [\n        {\"points\": np.column_stack([fpr, tpr]).tolist(), \"label\": \"ROC\"},\n        {\"points\": [[0.0, 0.0], [1.0, 1.0]], \"label\": \"coin flip\"},\n    ],\n    \"xlabel\": \"false positive rate\",\n    \"ylabel\": \"true positive rate\",\n})\nprint(\"curve points:\", len(fpr))\nprint(\"AUC:\", round(auc, 3))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "AUC: 0.5",
+      "AUC: 0.86",
+      "AUC: 1.0"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The threshold sweep is finished — <code>fpr</code> and <code>tpr</code> hold the curve. The last\n  step is missing: compute the <strong>area under the curve</strong> by the trapezoid rule\n  and store it in a variable named <code>auc</code>.</p>\n",
+      "seed": "import numpy as np\n\n# A finished threshold sweep (synthetic curve, made for this exercise):\n# matching entries are one cutoff's (false positive rate, true positive rate).\nfpr = np.array([0.0, 0.0, 0.2, 0.4, 0.7, 1.0])\ntpr = np.array([0.0, 0.5, 0.75, 0.9, 1.0, 1.0])\n\n# Last step: area under the curve by the trapezoid rule.\n# Each strip's area = (width between neighbouring fpr values)\n#                   * (average of the two tpr values it spans).\n# auc = ...",
+      "testsSource": "def test_auc_defined():\n    assert \"auc\" in globals(), \"define a variable named auc\"\n\ndef test_auc_value():\n    assert abs(float(auc) - 0.875) < 0.001, (\n        \"auc should be the summed trapezoid strips under the curve; \"\n        \"got \" + repr(round(float(auc), 3))\n    )",
+      "hints": [
+        "`fpr[1:] - fpr[:-1]` is every strip's width at once, and `(tpr[1:] + tpr[:-1]) / 2` is every strip's average height. Multiply them element by element, then sum.",
+        "One line: `auc = float(np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2))`."
+      ],
+      "solution": "import numpy as np\n\n# A finished threshold sweep (synthetic curve, made for this exercise):\n# matching entries are one cutoff's (false positive rate, true positive rate).\nfpr = np.array([0.0, 0.0, 0.2, 0.4, 0.7, 1.0])\ntpr = np.array([0.0, 0.5, 0.75, 0.9, 1.0, 1.0])\n\n# Last step: area under the curve by the trapezoid rule.\nauc = float(np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: flag eight scored samples at a\n  cutoff of 0.5, compute the true positive rate and the false positive rate —\n  one ROC point — and print both. Two of the offered lines belong in no\n  correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_flagged_defined():\n    assert \"flagged\" in globals(), (\n        \"arrange the lines so the script flags scores at the 0.5 cutoff\"\n    )\n\ndef test_tpr_value():\n    assert abs(float(tpr) - 0.6) < 0.001, (\n        \"tpr divides caught positives by the 5 ACTUAL positives - dividing \"\n        \"by everything flagged gives precision, a different number; \"\n        \"got \" + repr(round(float(tpr), 2))\n    )\n\ndef test_fpr_value():\n    assert abs(float(fpr) - 0.333) < 0.01, (\n        \"fpr divides WRONGLY FLAGGED negatives by the 3 actual negatives - \"\n        \"not the correctly rejected ones; got \" + repr(round(float(fpr), 3))\n    )",
+      "hints": [
+        "Data first, then the flag rule, then the two rates — nothing can use `flagged` before `score >= 0.5` creates it.",
+        "Both rates have an ACTUAL class as denominator: TPR is caught positives over all real positives, FPR is flagged negatives over all real negatives. Flagged-count and not-flagged denominators belong to other metrics."
+      ],
+      "solution": "import numpy as np\nscore = np.array([0.95, 0.81, 0.73, 0.62, 0.44, 0.35, 0.28, 0.11])\nlabel = np.array([1, 1, 0, 1, 1, 0, 1, 0])\nflagged = score >= 0.5\ntpr = np.sum(flagged & (label == 1)) / np.sum(label == 1)\nfpr = np.sum(flagged & (label == 0)) / np.sum(label == 0)\nprint(\"tpr:\", round(float(tpr), 2), \"fpr:\", round(float(fpr), 2))",
+      "parsonsLines": [
+        "import numpy as np",
+        "score = np.array([0.95, 0.81, 0.73, 0.62, 0.44, 0.35, 0.28, 0.11])",
+        "label = np.array([1, 1, 0, 1, 1, 0, 1, 0])",
+        "flagged = score >= 0.5",
+        "tpr = np.sum(flagged & (label == 1)) / np.sum(label == 1)",
+        "fpr = np.sum(flagged & (label == 0)) / np.sum(label == 0)",
+        "print(\"tpr:\", round(float(tpr), 2), \"fpr:\", round(float(fpr), 2))"
+      ],
+      "parsonsDistractors": [
+        "tpr = np.sum(flagged & (label == 1)) / np.sum(flagged)",
+        "fpr = np.sum(~flagged & (label == 0)) / np.sum(label == 0)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This sweep draws a ROC curve and prints its AUC, but one line is wrong —\n  find it and fix it. Symptom: the printed area is about half what this\n  model&#39;s ranking deserves, and the curve never reaches the right-hand edge.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic screening scores as the example above.\nscore = np.array([0.69, 0.68, 0.59, 0.61, 0.91, 0.72, 0.86, 0.89, 0.39, 0.31,\n                  0.58, 0.22, 0.15, 0.84, 0.29, 0.07, 0.42, 0.55, 0.36, 0.21])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\nthresholds = np.concatenate([[1.01], np.sort(score)[::-1]])\ntpr = []\nfpr = []\nfor t in thresholds:\n    flagged = score >= t\n    tpr.append(np.sum(flagged & (label == 1)) / np.sum(label == 1))\n    fpr.append(np.sum(flagged & (label == 0)) / len(label))\ntpr = np.array(tpr)\nfpr = np.array(fpr)\n\nauc = float(np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2))\nprint(\"AUC:\", round(auc, 3))",
+      "testsSource": "def test_tpr_unchanged():\n    assert len(tpr) == 21 and abs(float(tpr[-1]) - 1.0) < 0.001, (\n        \"keep the true positive rates unchanged - the bug is not on that line\"\n    )\n\ndef test_curve_reaches_the_corner():\n    assert abs(float(fpr[-1]) - 1.0) < 0.001, (\n        \"at the lowest cutoff every one of the 10 actual negatives is \"\n        \"flagged, so the false positive rate must end at 1.0 - check what \"\n        \"the fpr line divides by; got \" + repr(round(float(fpr[-1]), 2))\n    )\n\ndef test_auc_value():\n    assert abs(float(auc) - 0.86) < 0.005, (\n        \"with fpr divided by the 10 actual negatives, the area comes to \"\n        \"0.86; got \" + repr(round(float(auc), 3))\n    )",
+      "hints": [
+        "Print `fpr[-1]`. At a cutoff below every score, all 20 samples are flagged — all 10 negatives among them — so the false positive rate should be 10 of 10, not 10 of 20.",
+        "FPR's denominator is the count of ACTUAL negatives: `np.sum(label == 0)`. Dividing by `len(label)` mixes the positives into a rate that is supposed to stay inside one class."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic screening scores as the example above.\nscore = np.array([0.69, 0.68, 0.59, 0.61, 0.91, 0.72, 0.86, 0.89, 0.39, 0.31,\n                  0.58, 0.22, 0.15, 0.84, 0.29, 0.07, 0.42, 0.55, 0.36, 0.21])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\nthresholds = np.concatenate([[1.01], np.sort(score)[::-1]])\ntpr = []\nfpr = []\nfor t in thresholds:\n    flagged = score >= t\n    tpr.append(np.sum(flagged & (label == 1)) / np.sum(label == 1))\n    fpr.append(np.sum(flagged & (label == 0)) / np.sum(label == 0))\ntpr = np.array(tpr)\nfpr = np.array(fpr)\n\nauc = float(np.sum((fpr[1:] - fpr[:-1]) * (tpr[1:] + tpr[:-1]) / 2))\nprint(\"AUC:\", round(auc, 3))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>curve_point(t)</code> that returns one ROC point — the pair\n  <code>(fpr, tpr)</code> — for cutoff <code>t</code> on this page&#39;s twenty samples, reproducing\n  this table and behaving consistently between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">t</th>\n<th align=\"right\">fpr</th>\n<th align=\"right\">tpr</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">0.30</td>\n<td align=\"right\">0.5</td>\n<td align=\"right\">1.0</td>\n</tr>\n<tr>\n<td align=\"right\">0.55</td>\n<td align=\"right\">0.3</td>\n<td align=\"right\">0.8</td>\n</tr>\n<tr>\n<td align=\"right\">0.80</td>\n<td align=\"right\">0.1</td>\n<td align=\"right\">0.3</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic screening scores as the example above.\nscore = np.array([0.69, 0.68, 0.59, 0.61, 0.91, 0.72, 0.86, 0.89, 0.39, 0.31,\n                  0.58, 0.22, 0.15, 0.84, 0.29, 0.07, 0.42, 0.55, 0.36, 0.21])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\ndef curve_point(t):\n    ...",
+      "testsSource": "def test_returns_a_pair():\n    assert curve_point(0.3) is not None, (\n        \"curve_point returned None - add a return statement\"\n    )\n\ndef test_row_030():\n    f, tp = curve_point(0.30)\n    assert abs(float(f) - 0.5) < 0.001 and abs(float(tp) - 1.0) < 0.001, (\n        \"curve_point(0.30) should be (0.5, 1.0); got (\"\n        + repr(round(float(f), 2)) + \", \" + repr(round(float(tp), 2)) + \")\"\n    )\n\ndef test_row_055():\n    f, tp = curve_point(0.55)\n    assert abs(float(f) - 0.3) < 0.001 and abs(float(tp) - 0.8) < 0.001, (\n        \"curve_point(0.55) should be (0.3, 0.8); got (\"\n        + repr(round(float(f), 2)) + \", \" + repr(round(float(tp), 2)) + \")\"\n    )\n\ndef test_row_080():\n    f, tp = curve_point(0.80)\n    assert abs(float(f) - 0.1) < 0.001 and abs(float(tp) - 0.3) < 0.001, (\n        \"curve_point(0.80) should be (0.1, 0.3); got (\"\n        + repr(round(float(f), 2)) + \", \" + repr(round(float(tp), 2)) + \")\"\n    )\n\ndef test_between_rows():\n    f, tp = curve_point(0.68)\n    assert abs(float(f) - 0.1) < 0.001 and abs(float(tp) - 0.6) < 0.001, (\n        \"cutoffs between the rows must be computed from the scores, not \"\n        \"looked up from the table; got (\"\n        + repr(round(float(f), 2)) + \", \" + repr(round(float(tp), 2)) + \")\"\n    )",
+      "hints": [
+        "Every row is the same two divisions the example's loop does: flagged-and-positive over all 10 positives, flagged-and-negative over all 10 negatives.",
+        "Flag with `score >= t`, then `return` the fpr and tpr as a pair — fpr first, matching the table's columns."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic screening scores as the example above.\nscore = np.array([0.69, 0.68, 0.59, 0.61, 0.91, 0.72, 0.86, 0.89, 0.39, 0.31,\n                  0.58, 0.22, 0.15, 0.84, 0.29, 0.07, 0.42, 0.55, 0.36, 0.21])\nlabel = np.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])\n\ndef curve_point(t):\n    flagged = score >= t\n    fpr = np.sum(flagged & (label == 0)) / np.sum(label == 0)\n    tpr = np.sum(flagged & (label == 1)) / np.sum(label == 1)\n    return float(fpr), float(tpr)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What does the ROC curve show that a single precision-recall pair cannot?",
+      "answer": "The model's behaviour at EVERY cutoff, not one. A single pair is one threshold's snapshot; the curve is the whole dial, so you can see what any threshold would buy before choosing one."
+    },
+    {
+      "prompt": "TPR and precision both count true positives. What is the difference?",
+      "answer": "The denominator. TPR divides by the actual positives (of the real cases, how many were caught); precision divides by everything flagged (of the alarms, how many were right). Same numerator, different question."
+    },
+    {
+      "prompt": "What do AUC values of 0.5 and 1.0 mean?",
+      "answer": "0.5 means the scores rank positives no better than a coin flip - the curve hugs the diagonal. 1.0 means every positive scored above every negative, so some cutoff separates them perfectly."
+    },
+    {
+      "prompt": "State AUC as a probability.",
+      "answer": "AUC is the probability that a randomly chosen positive gets a higher score than a randomly chosen negative. It grades the ranking, not any particular threshold."
+    },
+    {
+      "prompt": "Where on a ROC curve does a very strict (high) cutoff sit? A very lenient one?",
+      "answer": "Strict sits near (0, 0): almost nothing flagged, so few false alarms and few catches. Lenient sits near (1, 1): everything flagged. Walking the curve is turning the threshold dial."
+    },
+    {
+      "prompt": "Positives become much rarer, but the score distributions of each class stay the same. What happens to the ROC curve, and what does it hide?",
+      "answer": "The curve does not move - both axes are rates within one class. What it hides is the alarm queue: with rare positives, even a low false positive RATE is a large false-alarm COUNT, which is precision's territory."
+    }
+  ],
+  "approachesHtml": "<p>The trapezoid sum and the probability reading are the same number, and on 20\nsamples you can afford to check that by brute force — score every\npositive-negative pair, count the pairs the model ranks correctly (half credit\nfor ties):</p>\n<pre><code class=\"language-python\">wins = 0.0\nfor p in score[label == 1]:\n    for n in score[label == 0]:\n        wins += 1.0 if p &gt; n else (0.5 if p == n else 0.0)\nprint(&quot;pairs ranked correctly:&quot;, wins, &quot;of&quot;, 100)\nprint(&quot;AUC:&quot;, wins / 100)\n</code></pre>\n<p>This prints <code>pairs ranked correctly: 86.0 of 100</code> and then <code>AUC: 0.86</code> —\nexactly the trapezoid result. The geometry and the probability are two views\nof one quantity, which is why AUC is best read as a ranking score.</p>\n"
+}

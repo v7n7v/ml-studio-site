@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "uuid": "8ee7dd45-b52b-480e-8a19-4357369f692e",
+    "slug": "numpy-arrays",
+    "title": "NumPy Arrays",
+    "concepts": [
+      "numpy-arrays"
+    ],
+    "prerequisites": [],
+    "practices": [
+      "numpy-arrays"
+    ],
+    "confusable_with": [],
+    "difficulty": 1,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 12
+  },
+  "explainerHtml": "<p>A NumPy array is a grid of numbers that behaves like a single value. Put twelve\npractice times in a plain Python list and you must write a loop to do anything\nwith them; put them in an array and one line of arithmetic touches every entry\nat once.</p>\n<p>That style is called <strong>vectorized</strong> — plain practice: you say what should\nhappen to the whole collection, and NumPy runs the loop for you in fast\ncompiled code. <code>minutes / 60</code> divides every entry by 60. <code>np.mean(minutes)</code>\naverages them all; <code>np.max(minutes)</code> finds the largest. No index variable, no\naccumulator, no off-by-one to get wrong.</p>\n<p>Two ideas unlock the rest. <strong>Shape</strong> is the size along each axis — plain\npractice: <code>(12,)</code> means one axis holding 12 entries, and <code>(8, 4)</code> would mean 8\nrows and 4 columns. Most NumPy bugs are a shape you did not expect, so print\nit early.</p>\n<p><strong>Slicing</strong> cuts out pieces by position. Positions count from 0, and\n<code>minutes[:3]</code> takes positions 0, 1 and 2 — the stop position is never\nincluded. <code>minutes[7:]</code> takes everything from position 7 to the end.</p>\n<p>The example below does the same job twice — a mean by hand-written loop, then\nthe same mean vectorized — so you can see they agree exactly. The loop is not\nwrong, and writing it once is worth it. But everything ahead in this course —\nfitting lines, scaling features, encoding categories — is built from\nvectorized one-liners, so the habit to build now is simple: reach for the\nwhole-array operation first.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not real users.\n# Minutes of coding practice logged by 12 learners yesterday.\nminutes = np.array([32, 47, 19, 63, 28, 41, 55, 22, 38, 50, 26, 44])\n\nprint(\"shape:\", minutes.shape)      # one axis, 12 entries\nprint(\"first three:\", minutes[:3])  # positions 0, 1, 2 — stop is excluded\n\n# The loop way: visit every entry yourself.\ntotal = 0\nfor m in minutes:\n    total = total + m\nprint(\"loop mean:\", round(total / len(minutes), 2))\n\n# The array way: one call each, no loop to get wrong.\nprint(\"np mean:\", round(float(np.mean(minutes)), 2))\nprint(\"max:\", int(np.max(minutes)))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "max: 3",
+      "max: 63",
+      "max: 465"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The dataset is loaded as a plain Python list — finish the job. Build a NumPy\n  array named <code>data</code> from <code>raw</code>, then store its mean in a variable named\n  <code>avg</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: minutes spent\n# reading on 10 evenings.\nraw = [12, 35, 20, 41, 8, 27, 33, 16, 24, 30]\n\n# Build a NumPy array named data from raw, then store its mean in avg.\n# data = ...\n# avg = ...",
+      "testsSource": "def test_data_defined():\n    assert \"data\" in globals(), \"define a variable named data\"\n\ndef test_data_is_an_array():\n    assert isinstance(data, np.ndarray), (\n        \"data should be a NumPy array — build it with np.array(raw)\"\n    )\n\ndef test_avg_defined():\n    assert \"avg\" in globals(), \"define a variable named avg\"\n\ndef test_avg_value():\n    assert abs(float(avg) - 24.6) < 0.01, (\n        \"avg should be the mean of data; got \" + repr(round(float(avg), 2))\n    )",
+      "hints": [
+        "Two short lines: np.array(...) turns a list into an array, and np.mean(...) averages one.",
+        "data = np.array(raw), then avg = float(np.mean(data))."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: minutes spent\n# reading on 10 evenings.\nraw = [12, 35, 20, 41, 8, 27, 33, 16, 24, 30]\n\n# Build a NumPy array named data from raw, then store its mean in avg.\ndata = np.array(raw)\navg = float(np.mean(data))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that loads one week of library visit\n  counts, computes their mean and their largest value, and prints both. Two\n  of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_visits_defined():\n    assert \"visits\" in globals(), \"the script should build an array named visits\"\n\ndef test_avg_visits():\n    assert \"avg_visits\" in globals(), \"the script should compute avg_visits\"\n    assert abs(float(avg_visits) - 24.5714) < 0.01, (\n        \"avg_visits should be the mean of visits; got \"\n        + repr(round(float(avg_visits), 4))\n    )\n\ndef test_top_visits():\n    assert \"top_visits\" in globals(), \"the script should compute top_visits\"\n    assert int(top_visits) == 35, (\n        \"top_visits should be the largest entry of visits; got \"\n        + repr(int(top_visits))\n    )",
+      "hints": [
+        "Import first, data second — nothing can average an array that does not exist yet.",
+        "np.array takes ONE argument, a list in square brackets — and mean must be called as a function: np.mean(visits), not reached for as a bare attribute."
+      ],
+      "solution": "import numpy as np\nvisits = np.array([18, 24, 31, 15, 22, 27, 35])\navg_visits = float(np.mean(visits))\ntop_visits = int(np.max(visits))\nprint(\"mean:\", round(avg_visits, 1), \"max:\", top_visits)",
+      "parsonsLines": [
+        "import numpy as np",
+        "visits = np.array([18, 24, 31, 15, 22, 27, 35])",
+        "avg_visits = float(np.mean(visits))",
+        "top_visits = int(np.max(visits))",
+        "print(\"mean:\", round(avg_visits, 1), \"max:\", top_visits)"
+      ],
+      "parsonsDistractors": [
+        "visits = np.array(18, 24, 31, 15, 22, 27, 35)",
+        "avg_visits = visits.mean"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This report splits two weeks of daily step counts into week one and week\n  two and prints each week&#39;s mean. It runs without error, but one line is\n  wrong — find it and fix it. When fixed, each mean covers exactly seven\n  days.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: daily step\n# counts for two weeks — days 1-7 are week one, days 8-14 are week two.\nsteps = np.array([4200, 5100, 3800, 6400, 5900, 4700, 5300,\n                  6100, 4900, 5600, 7200, 5000, 4400, 6800])\n\nweek1 = steps[:6]\nweek2 = steps[7:]\n\nprint(\"week1 mean:\", round(float(np.mean(week1)), 1))\nprint(\"week2 mean:\", round(float(np.mean(week2)), 1))",
+      "testsSource": "def test_week1_has_seven_days():\n    assert \"week1\" in globals(), \"keep the variable week1\"\n    assert len(week1) == 7, (\n        \"week1 should hold the first seven days; it holds \"\n        + repr(len(week1)) + \" — check where the slice stops\"\n    )\n\ndef test_week1_mean():\n    assert abs(float(np.mean(week1)) - 5057.1) < 0.1, (\n        \"week1's mean over days 1-7 is off; got \"\n        + repr(round(float(np.mean(week1)), 1))\n    )\n\ndef test_week2_untouched():\n    assert len(week2) == 7 and abs(float(np.mean(week2)) - 5714.3) < 0.1, (\n        \"week2 was already correct — the bug is in the week1 slice\"\n    )",
+      "hints": [
+        "The data is fine and the printing is fine. How long is week1? len(week1) will tell you.",
+        "A slice stops just BEFORE its stop position: the first seven entries are steps[:7]."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: daily step\n# counts for two weeks — days 1-7 are week one, days 8-14 are week two.\nsteps = np.array([4200, 5100, 3800, 6400, 5900, 4700, 5300,\n                  6100, 4900, 5600, 7200, 5000, 4400, 6800])\n\nweek1 = steps[:7]\nweek2 = steps[7:]\n\nprint(\"week1 mean:\", round(float(np.mean(week1)), 1))\nprint(\"week2 mean:\", round(float(np.mean(week2)), 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>spread(values)</code> that takes a list of numbers and returns\n  one number, reproducing this table — and behaving consistently for lists\n  the table does not show:</p>\n<table>\n<thead>\n<tr>\n<th>values</th>\n<th align=\"right\">spread(values)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>[3, 9, 4]</td>\n<td align=\"right\">6</td>\n</tr>\n<tr>\n<td>[12, 5, 20, 8]</td>\n<td align=\"right\">15</td>\n</tr>\n<tr>\n<td>[7, 7, 7]</td>\n<td align=\"right\">0</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\ndef spread(values):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    result = spread([3, 9, 4])\n    assert result is not None, (\n        \"spread returned None — add a return statement that sends the answer back\"\n    )\n\ndef test_row_one():\n    r = spread([3, 9, 4])\n    assert r is not None, \"spread returned None — add a return statement\"\n    assert int(r) == 6, \"spread([3, 9, 4]) should be 6; got \" + repr(int(r))\n\ndef test_row_two():\n    r = spread([12, 5, 20, 8])\n    assert r is not None, \"spread returned None — add a return statement\"\n    assert int(r) == 15, \"spread([12, 5, 20, 8]) should be 15; got \" + repr(int(r))\n\ndef test_row_three():\n    r = spread([7, 7, 7])\n    assert r is not None, \"spread returned None — add a return statement\"\n    assert int(r) == 0, \"spread([7, 7, 7]) should be 0; got \" + repr(int(r))\n\ndef test_unseen_list():\n    r = spread([2, 11, 5, 1])\n    assert r is not None, \"spread returned None — add a return statement\"\n    assert int(r) == 10, (\n        \"a list the table does not show must follow the same rule — the gap \"\n        \"between the largest and smallest entries; got \" + repr(int(r))\n    )",
+      "hints": [
+        "Compare each row's answer with its list: 6 is the gap between 9 and 3. Two NumPy calls from this page find those two entries.",
+        "Turn values into an array, then return int(np.max(...) - np.min(...))."
+      ],
+      "solution": "import numpy as np\n\n# Each row's answer is the gap between the list's largest and smallest\n# entries — recover that rule, not the three rows.\ndef spread(values):\n    data = np.array(values)\n    return int(np.max(data) - np.min(data))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What does an array's shape tell you?",
+      "answer": "The size along each axis: (12,) is one axis holding 12 entries; (8, 4) is 8 rows by 4 columns."
+    },
+    {
+      "prompt": "minutes[:3] returns which entries — and is position 3 included?",
+      "answer": "Positions 0, 1 and 2 — the first three. The stop position is never included."
+    },
+    {
+      "prompt": "Why reach for np.mean(minutes) instead of writing the loop yourself?",
+      "answer": "One call touches every entry at once: less code to get wrong, and NumPy runs its loop in fast compiled code."
+    },
+    {
+      "prompt": "What does minutes / 60.0 do, with no loop anywhere?",
+      "answer": "Element-wise division — every entry is divided by 60.0, producing a new array of the same shape."
+    },
+    {
+      "prompt": "Name a practical difference between np.array([32, 47, 19]) and the plain list [32, 47, 19].",
+      "answer": "Arithmetic: the array times 2 doubles each entry, while the list times 2 repeats the list. Arrays also carry vectorized operations like np.mean and np.max."
+    }
+  ],
+  "approachesHtml": "<p>Element-wise arithmetic goes further than mean and max. An array combines\nwith a single number, or with another array of the same shape, one entry at a\ntime:</p>\n<pre><code class=\"language-python\">hours = minutes / 60.0              # every entry divided by 60\nshifted = minutes - 30              # every entry moved down by 30\npaired = minutes[:6] + minutes[6:]  # entry-by-entry sums of the two halves\n</code></pre>\n<p>NumPy calls the single-number case <strong>broadcasting</strong>: the <code>60.0</code> is stretched\nto match the array&#39;s shape. It is the mechanism behind nearly every one-liner\nin the coming pages — including the <code>(data - mean) / std</code> of feature scaling.</p>\n"
+}

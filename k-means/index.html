@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="k-means finds k groups in unlabeled points. Nobody tells it what the groups are; it discovers them from geometry alone." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/k-means/" />
+    <title>k-Means Clustering — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">k-Means Clustering</h1><section class="explainer prose"><p>k-means finds k groups in unlabeled points. Nobody tells it what the groups
+are; it discovers them from geometry alone. You choose <strong>k</strong> — the number of
+clusters — and the algorithm alternates two simple steps:</p>
+<p><strong>Assign:</strong> give every point to its nearest center. <strong>Update:</strong> move each
+center to the <strong>centroid</strong> of its points — their average position, the mean
+of the x&#39;s and the mean of the y&#39;s.</p>
+<p>Repeat. Moving the centers changes which center is nearest, which changes the
+assignments, which moves the centers again. When a full round moves nothing,
+the clustering has <strong>converged</strong> — stopped changing — and the loop ends. This
+alternation is Lloyd&#39;s algorithm.</p>
+<p>How good is the result? <strong>Inertia</strong>: take every point&#39;s squared distance to
+its assigned center and add them all up. Small inertia means points sit close
+to their centers — tight clusters. It is a fit-to-these-points score, not a
+truth score: adding more centers always lowers it (24 centers for 24 points
+reaches zero), so it compares runs at the same k, never across different k&#39;s.</p>
+<p>The example starts lazily, using the first three drop-offs as centers — all
+three from the same neighborhood. Watch the cluster sizes print each round:
+20/3/1 untangles to 8/8/8 as the centers walk apart. A bad start does not
+always recover this cleanly; serious code runs several starts and keeps the
+lowest-inertia result.</p>
+<p>Do not confuse this with k-nearest-neighbors. kNN is supervised: labeled
+examples vote on a new query point. k-means has no labels and no query — its
+k counts the clusters you ask for, not voting neighbors.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline with a fixed seed — not
+# real GPS records. 24 delivery drop-offs, in km east/north of the city
+# center. Three busy neighborhoods; we want one depot in each.
+X = np.array([[3.2, 2.3], [2.2, 2.8], [1.3, 2.8], [6.8, 5.4],
+              [9.5, 8.1], [11.7, 1.4], [6.7, 7.9], [11.3, 3.2],
+              [3.9, 3.3], [6.5, 7.5], [6.1, 7.3], [7.8, 8.9],
+              [10, 1.7], [3.1, 1.7], [3.5, 1.9], [10.2, 3.6],
+              [11.8, 1.1], [4.3, 3.4], [6.2, 8], [9.1, -0.5],
+              [2.3, 3.9], [5.7, 8.6], [9.6, 2], [9.2, 1.8]])
+
+k = 3
+centers = X[:3].copy()   # a lazy start: the first three drop-offs
+for round_no in range(1, 21):
+    d = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)  # squared distance, each drop-off to each depot
+    assign = d.argmin(axis=1)            # nearest depot for every drop-off
+    new_centers = np.array([X[assign == j].mean(axis=0) for j in range(k)])
+    moved = float(np.abs(new_centers - centers).max())
+    centers = new_centers
+    print(&quot;round&quot;, round_no, &quot;cluster sizes:&quot;, np.bincount(assign, minlength=k).tolist())
+    if moved == 0.0:
+        break
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: X.tolist(),
+    &quot;lines&quot;: [{&quot;points&quot;: [[float(cx) - 0.4, float(cy)], [float(cx) + 0.4, float(cy)]],
+               &quot;label&quot;: &quot;depot &quot; + str(j)} for j, (cx, cy) in enumerate(centers)],
+    &quot;xlabel&quot;: &quot;km east&quot;,
+    &quot;ylabel&quot;: &quot;km north&quot;,
+})
+inertia = float(((X - centers[assign]) ** 2).sum())
+print(&quot;inertia:&quot;, round(inertia, 1))</code></pre></section></article></main></div>
+  </body>
+</html>

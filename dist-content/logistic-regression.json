@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "uuid": "b0721d10-75a3-4bd9-b6c2-82c54fd428d3",
+    "slug": "logistic-regression",
+    "title": "Logistic Regression",
+    "concepts": [
+      "logistic-regression"
+    ],
+    "prerequisites": [
+      "linear-regression",
+      "gradient-descent"
+    ],
+    "practices": [
+      "gradient-descent",
+      "numpy-arrays"
+    ],
+    "confusable_with": [
+      "linear-regression"
+    ],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 20
+  },
+  "explainerHtml": "<p>Linear regression predicts a number. <strong>Logistic regression</strong> answers a yes/no\nquestion — will this student pass? — and does it honestly, with a probability\nrather than a bare verdict.</p>\n<p>Step one is borrowed unchanged: combine the inputs into a <strong>score</strong>, a weighted\nsum like <code>w1 * studied + w2 * slept + b</code>. The score can be any number at all,\nbut a probability must live between 0 and 1, so step two squashes it through\nthe <strong>sigmoid</strong> function, <code>1 / (1 + e^-z)</code>: a large negative score lands near\n0, a large positive score near 1, and a score of exactly 0 becomes 0.5 — the\nmodel shrugging. To get a decision, apply a <strong>threshold</strong>: predict pass when\nthe probability reaches 0.5, which is exactly asking whether the raw score is\nabove zero.</p>\n<p>Training reuses the previous page whole: gradient descent, with one swap.\nSquared error is the wrong ruler for probabilities, so the loss is <strong>log-loss</strong>\n(also called cross-entropy): a penalty that stays small while the predicted\nprobability points toward what actually happened, and grows steeply when the\nmodel is confident and wrong. A tidy fact keeps the code short: with sigmoid\nand log-loss together, the gradient has the same shape as linear regression&#39;s —\neach weight steps by the average of input times miss, where miss is the true\nlabel minus the predicted probability.</p>\n<p>The example prints what matters: log-loss falling as the weights settle, then\nthe honest summary — how many of the 24 students the trained model gets right,\nreported as a count, because that is what was measured.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed - not a\n# real cohort. 24 students: hours studied for the exam, hours slept the\n# night before it, and whether they passed (1) or failed (0).\nstudied = np.array([10.1, 1.9, 6.7, 4.4, 2.6, 4.6, 5.1, 7.3, 8.8, 0.2,\n                    3.0, 7.2, 1.0, 12.0, 10.0, 0.4, 6.8, 7.3, 0.1, 2.1,\n                    2.0, 5.5, 6.8, 5.4])\nslept = np.array([9.1, 8.5, 6.2, 5.1, 6.0, 8.7, 5.9, 9.5, 7.1, 5.3,\n                  7.6, 7.6, 6.8, 5.5, 7.5, 6.6, 7.6, 7.0, 4.7, 9.0,\n                  4.1, 5.7, 4.9, 5.9])\npassed = np.array([1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1,\n                   0, 1, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0])\n\nX = np.column_stack([studied, slept])\n\ndef sigmoid(z):\n    # squash any score into a probability between 0 and 1\n    return 1.0 / (1.0 + np.exp(-z))\n\nw = np.zeros(2)   # one weight per feature: studied, slept\nb = 0.0\nlr = 0.05\n\np = sigmoid(X @ w + b)\nloss = -np.mean(passed * np.log(p) + (1 - passed) * np.log(1 - p))\nprint(f\"log-loss before training: {round(float(loss), 3)}\")\n\nfor step in range(4000):\n    p = sigmoid(X @ w + b)          # predicted probability of passing\n    miss = passed - p               # positive where the model is too gloomy\n    w = w + lr * (X.T @ miss) / len(passed)\n    b = b + lr * np.mean(miss)\n\np = sigmoid(X @ w + b)\nloss = -np.mean(passed * np.log(p) + (1 - passed) * np.log(1 - p))\nprint(f\"log-loss after training: {round(float(loss), 3)}\")\nprint(f\"weights: studied {round(float(w[0]), 2)}, slept {round(float(w[1]), 2)}, bias {round(float(b), 2)}\")\n\nlabels = (p >= 0.5).astype(int)\nprint(f\"{int((labels == passed).sum())} of {len(passed)} correct\")",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "24 of 24 correct",
+      "21 of 24 correct",
+      "3 of 24 correct"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The scores are ready; the squashing is not. Finish <code>sigmoid</code> so it turns\n  any score — a single number or a whole NumPy array — into a probability\n  between 0 and 1.</p>\n",
+      "seed": "import numpy as np\n\n# Scores from a fitted model for 8 loan applications (synthetic, generated\n# for this exercise - not real applicants).\nz = np.array([-3.1, -1.2, -0.4, 0.0, 0.7, 1.5, 2.8, 4.0])\n\ndef sigmoid(z):\n    # return 1 / (1 + e^-z); np.exp(x) computes e^x\n    ...\n\n# Once sigmoid works, this turns every score into a probability:\n# p = sigmoid(z)",
+      "testsSource": "def test_sigmoid_exists():\n    assert \"sigmoid\" in globals(), \"define a function named sigmoid\"\n\ndef test_sigmoid_returns():\n    assert sigmoid(0.0) is not None, (\n        \"sigmoid should return the squashed value - add the return\"\n    )\n\ndef test_midpoint():\n    assert abs(float(sigmoid(0.0)) - 0.5) < 1e-9, (\n        \"a score of 0 must squash to exactly 0.5; \"\n        \"got \" + repr(round(float(sigmoid(0.0)), 4))\n    )\n\ndef test_positive_score():\n    assert abs(float(sigmoid(2.0)) - 0.8808) < 0.001, (\n        \"sigmoid(2.0) should be about 0.8808; \"\n        \"got \" + repr(round(float(sigmoid(2.0)), 4))\n    )\n\ndef test_mirror():\n    total = float(sigmoid(-1.5)) + float(sigmoid(1.5))\n    assert abs(total - 1.0) < 1e-9, (\n        \"sigmoid(-z) and sigmoid(z) must add up to exactly 1; \"\n        \"got \" + repr(round(total, 4))\n    )",
+      "hints": [
+        "One line: divide 1 by (1 plus np.exp of minus z). NumPy applies it to a whole array at once for free.",
+        "`return 1.0 / (1.0 + np.exp(-z))` — the minus sign in the exponent is what makes big positive scores land near 1."
+      ],
+      "solution": "import numpy as np\n\n# Scores from a fitted model for 8 loan applications (synthetic, generated\n# for this exercise - not real applicants).\nz = np.array([-3.1, -1.2, -0.4, 0.0, 0.7, 1.5, 2.8, 4.0])\n\ndef sigmoid(z):\n    # return 1 / (1 + e^-z); np.exp(x) computes e^x\n    return 1.0 / (1.0 + np.exp(-z))\n\n# Once sigmoid works, this turns every score into a probability:\np = sigmoid(z)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that squashes five model scores into\n  probabilities, thresholds them at 0.5, and prints how many come out\n  positive. Two of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_p_and_labels_exist():\n    assert \"p\" in globals() and \"labels\" in globals(), (\n        \"arrange the lines so both p and labels get created\"\n    )\n\ndef test_probabilities():\n    assert abs(float(p[0]) - 0.1192) < 0.001, (\n        \"p[0] should be sigmoid(-2.0), about 0.1192 - check the sign inside \"\n        \"np.exp; got \" + repr(round(float(p[0]), 4))\n    )\n\ndef test_labels():\n    assert int(labels.sum()) == 3, (\n        \"three of the five probabilities clear 0.5 (the scores above 0); \"\n        \"got \" + repr(int(labels.sum())) + \" positive labels\"\n    )",
+      "hints": [
+        "Scores exist before probabilities, probabilities before labels: z, then p from z, then labels from p.",
+        "The threshold 0.5 applies to the PROBABILITIES p. On the raw score the same cut sits at 0, not 0.5 — that is why one of the spare lines is a trap."
+      ],
+      "solution": "import numpy as np\nz = np.array([-2.0, -0.4, 0.3, 1.8, 2.5])\np = 1.0 / (1.0 + np.exp(-z))\nlabels = (p >= 0.5).astype(int)\nprint(\"predicted positive:\", int(labels.sum()))",
+      "parsonsLines": [
+        "import numpy as np",
+        "z = np.array([-2.0, -0.4, 0.3, 1.8, 2.5])",
+        "p = 1.0 / (1.0 + np.exp(-z))",
+        "labels = (p >= 0.5).astype(int)",
+        "print(\"predicted positive:\", int(labels.sum()))"
+      ],
+      "parsonsDistractors": [
+        "p = 1.0 / (1.0 + np.exp(z))",
+        "labels = (z >= 0.5).astype(int)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>A later cohort of 12 students sat the same exam; the trained weights are\n  pasted in from the example. The script runs without complaint and reports\n  a score — a badly wrong one. One line has a bug. Fix it; the fixed script\n  prints how many of the 12 the model really gets right.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed - not a\n# real cohort. 12 students from a later sitting, with known outcomes.\nstudied = np.array([8.7, 5.4, 9.6, 8.0, 1.9, 10.8, 8.6, 8.9, 2.3, 5.5, 4.7, 10.3])\nslept = np.array([7.4, 8.2, 6.5, 5.5, 7.0, 4.8, 8.2, 7.3, 7.9, 6.1, 8.9, 8.5])\npassed = np.array([1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1])\n\n# Weights trained on the example's cohort.\nw1, w2, bias = 0.55, 0.68, -6.87\n\ndef sigmoid(z):\n    return 1.0 / (1.0 + np.exp(z))\n\nscore = w1 * studied + w2 * slept + bias\np = sigmoid(score)\nlabels = (p >= 0.5).astype(int)\nprint(f\"{int((labels == passed).sum())} of {len(passed)} correct\")",
+      "testsSource": "def test_sigmoid_rises():\n    assert float(sigmoid(2.0)) > 0.5, (\n        \"a positive score must squash to a probability above 0.5 - the bug \"\n        \"is inside sigmoid, not in the threshold; sigmoid(2.0) came out \"\n        + repr(round(float(sigmoid(2.0)), 4))\n    )\n\ndef test_weights_unchanged():\n    assert w1 == 0.55 and w2 == 0.68 and bias == -6.87, (\n        \"the trained weights are fine - leave them as they are\"\n    )\n\ndef test_count():\n    n = int((labels == passed).sum())\n    assert n == 10, (\n        \"with sigmoid fixed the model gets 10 of these 12 right; \"\n        \"got \" + repr(n)\n    )",
+      "hints": [
+        "The weights were checked when they were trained, and the data is given. Feed sigmoid a friendly score by hand — sigmoid(2.0) — and ask whether the answer looks like a strong pass probability.",
+        "`1 / (1 + np.exp(z))` FALLS as z grows — it is the sigmoid mirrored. The fix is one minus sign inside np.exp."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed - not a\n# real cohort. 12 students from a later sitting, with known outcomes.\nstudied = np.array([8.7, 5.4, 9.6, 8.0, 1.9, 10.8, 8.6, 8.9, 2.3, 5.5, 4.7, 10.3])\nslept = np.array([7.4, 8.2, 6.5, 5.5, 7.0, 4.8, 8.2, 7.3, 7.9, 6.1, 8.9, 8.5])\npassed = np.array([1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1])\n\n# Weights trained on the example's cohort.\nw1, w2, bias = 0.55, 0.68, -6.87\n\ndef sigmoid(z):\n    return 1.0 / (1.0 + np.exp(-z))\n\nscore = w1 * studied + w2 * slept + bias\np = sigmoid(score)\nlabels = (p >= 0.5).astype(int)\nprint(f\"{int((labels == passed).sum())} of {len(passed)} correct\")"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Using the trained weights below, write <code>pass_probability(studied, slept)</code>\n  returning the model&#39;s probability of passing. It must reproduce this\n  table — and behave consistently for inputs between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">studied</th>\n<th align=\"right\">slept</th>\n<th align=\"right\">pass_probability(studied, slept)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">2.0</td>\n<td align=\"right\">6.0</td>\n<td align=\"right\">0.156</td>\n</tr>\n<tr>\n<td align=\"right\">5.0</td>\n<td align=\"right\">7.0</td>\n<td align=\"right\">0.655</td>\n</tr>\n<tr>\n<td align=\"right\">9.0</td>\n<td align=\"right\">8.0</td>\n<td align=\"right\">0.971</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Weights trained on the example's cohort.\nw1, w2, bias = 0.55, 0.68, -6.87\n\ndef pass_probability(studied, slept):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert \"pass_probability\" in globals(), \"define a function named pass_probability\"\n    assert pass_probability(5.0, 7.0) is not None, (\n        \"pass_probability should return the probability - add the return\"\n    )\n\ndef test_low_scorer():\n    assert abs(float(pass_probability(2.0, 6.0)) - 0.156) < 0.002, (\n        \"pass_probability(2.0, 6.0) should be about 0.156; \"\n        \"got \" + repr(round(float(pass_probability(2.0, 6.0)), 3))\n    )\n\ndef test_mid_scorer():\n    assert abs(float(pass_probability(5.0, 7.0)) - 0.655) < 0.002, (\n        \"pass_probability(5.0, 7.0) should be about 0.655; \"\n        \"got \" + repr(round(float(pass_probability(5.0, 7.0)), 3))\n    )\n\ndef test_high_scorer():\n    assert abs(float(pass_probability(9.0, 8.0)) - 0.971) < 0.002, (\n        \"pass_probability(9.0, 8.0) should be about 0.971; \"\n        \"got \" + repr(round(float(pass_probability(9.0, 8.0)), 3))\n    )\n\ndef test_between_rows():\n    assert abs(float(pass_probability(6.0, 6.5)) - 0.7006) < 0.005, (\n        \"inputs between the rows must follow the same smooth curve, not a \"\n        \"lookup of the table; pass_probability(6.0, 6.5) should be about \"\n        \"0.7006, got \" + repr(round(float(pass_probability(6.0, 6.5)), 4))\n    )",
+      "hints": [
+        "The score is `w1 * studied + w2 * slept + bias`; the probability is that score squashed by sigmoid.",
+        "Two lines inside the function: `z = w1 * studied + w2 * slept + bias`, then `return 1.0 / (1.0 + np.exp(-z))`."
+      ],
+      "solution": "import numpy as np\n\n# Weights trained on the example's cohort.\nw1, w2, bias = 0.55, 0.68, -6.87\n\ndef pass_probability(studied, slept):\n    z = w1 * studied + w2 * slept + bias\n    return 1.0 / (1.0 + np.exp(-z))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What does sigmoid do, and what do its extreme outputs mean?",
+      "answer": "It squashes any score into the range 0 to 1: very negative scores land near 0, very positive near 1, and a score of 0 gives exactly 0.5 - total uncertainty."
+    },
+    {
+      "prompt": "Predicting pass when the probability reaches 0.5 is the same as what condition on the raw score?",
+      "answer": "score >= 0. Sigmoid crosses 0.5 exactly where its input is 0, so the probability threshold and the zero-score line are the same cut."
+    },
+    {
+      "prompt": "Why not just fit the 0/1 labels with linear regression and call anything above 0.5 a pass?",
+      "answer": "The line's output is unbounded, so it is not a probability, and squared error barely punishes a confident wrong answer. Sigmoid plus log-loss punishes confident wrongness hard, which is what training a classifier needs."
+    },
+    {
+      "prompt": "What is log-loss, in plain terms?",
+      "answer": "The penalty for the probability the model assigned to what actually happened: near zero when the model leaned the right way, large when it was confident and wrong."
+    },
+    {
+      "prompt": "How is logistic regression like linear regression, and where do they part ways?",
+      "answer": "Identical first half: a weighted sum of the inputs. They part at the output: linear regression uses the sum as the prediction; logistic squashes it into a probability and thresholds it into a class."
+    },
+    {
+      "prompt": "In this page's model, what does the weight on studied tell you?",
+      "answer": "Each extra hour studied adds that weight to the score, pushing the predicted probability further up the sigmoid curve. Its size is how much the model leans on that feature."
+    }
+  ],
+  "approachesHtml": "<p>The threshold <code>p &gt;= 0.5</code> is the same cut as <code>score &gt;= 0</code>, and the score is\nlinear — so the border between predicted pass and predicted fail is a straight\nline in the studied/slept plane. Set <code>w1 * studied + w2 * slept + bias = 0</code>\nand solve for slept:</p>\n<pre><code class=\"language-python\">print(&quot;slept =&quot;, round(-0.55 / 0.68, 3), &quot;* studied +&quot;, round(6.87 / 0.68, 3))\n</code></pre>\n<p>With the trained weights the boundary is <code>slept = -0.809 * studied + 10.103</code>:\nstudents above the line are predicted to pass, and each extra hour studied buys\nback roughly 0.8 hours of lost sleep. Logistic regression&#39;s border is always a\nstraight line (a flat plane with more features); when the true border curves,\nyou need new features or a different model.</p>\n"
+}

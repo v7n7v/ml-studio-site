@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "uuid": "02407990-0886-4703-a1ea-aeeaa23de0e8",
+    "slug": "one-hot-encoding",
+    "title": "One-Hot Encoding",
+    "concepts": [
+      "one-hot-encoding"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "one-hot-encoding"
+    ],
+    "confusable_with": [],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 14
+  },
+  "explainerHtml": "<p>Models compute with numbers, but many real columns are <strong>categories</strong> —\nlabels from a fixed set, like a commute mode that is bike, bus, car or walk.\nA category is not a quantity: no mode is &quot;larger&quot; than another.</p>\n<p>The tempting shortcut is <strong>integer coding</strong> — plain practice: number the\nlabels bike = 0, bus = 1, car = 2, walk = 3. The numbers fit in an array, but\nthey smuggle in claims the labels never made: that the categories have an\norder, and that the gap from bike to bus equals the gap from bus to car. A\nlinear model multiplies each feature by a single weight, so with integer\ncodes it is forced to predict equally spaced effects for the four modes, in\nwhatever order you happened to list them. Reorder the list and you get a\ndifferent model — the model is reading meaning out of bookkeeping.</p>\n<p><strong>One-hot encoding</strong> removes the fake arithmetic. Give each category its own\ncolumn; each row gets a single 1 — the &quot;hot&quot; one — in its category&#39;s column\nand 0 everywhere else. Four categories, four columns. Now each category\ncarries its own weight, and no order or spacing is implied.</p>\n<p>The NumPy trick for building it: <code>np.eye(4)</code> is the 4-by-4 <strong>identity\nmatrix</strong> — plain practice: a grid whose row i is exactly the one-hot vector\nfor category i. Indexing it with the whole array of codes, <code>np.eye(4)[codes]</code>,\npicks the right row for every data point in one vectorized step.</p>\n<p>One honest bonus: the column sums of a one-hot matrix are the counts of each\ncategory — plain integers you can check by eye.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — not survey\n# answers. How 8 people get to work, recorded as text labels.\nmodes = [\"bus\", \"bike\", \"car\", \"bus\", \"walk\", \"car\", \"bus\", \"bike\"]\n\n# A fixed category order gives every label a column number.\ncategories = [\"bike\", \"bus\", \"car\", \"walk\"]\ncodes = np.array([categories.index(m) for m in modes])\nprint(\"codes:\", codes)\n\n# Integer codes read like quantities — as if car (2) were bike (0) plus two.\n# One-hot replaces each code with a row of the identity matrix: all zeros,\n# a single 1 in the category's own column.\nonehot = np.eye(len(categories), dtype=int)[codes]\nprint(\"first row (bus):\", onehot[0])\nprint(\"shape:\", onehot.shape)\n\n# Column sums are honest per-category counts.\ncounts = onehot.sum(axis=0)\nprint(\"bike bus car walk ->\", counts)",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "bike bus car walk -> [1 0 2 1]",
+      "bike bus car walk -> [2 3 2 1]",
+      "bike bus car walk -> [1 1 1 1]"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The labels are already turned into integer codes — the last step is\n  missing. Use <code>np.eye</code> indexing to turn <code>codes</code> into a one-hot matrix named\n  <code>onehot</code>: one row per day, one column per category.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: yesterday's\n# weather label for 7 stations.\nweather = [\"sun\", \"rain\", \"sun\", \"snow\", \"cloud\", \"sun\", \"rain\"]\ncategories = [\"cloud\", \"rain\", \"snow\", \"sun\"]\ncodes = np.array([categories.index(w) for w in weather])\n\n# Last step: build the one-hot matrix named onehot with np.eye indexing.\n# onehot = ...",
+      "testsSource": "def test_onehot_defined():\n    assert \"onehot\" in globals(), \"define a variable named onehot\"\n\ndef test_onehot_shape():\n    assert tuple(np.shape(onehot)) == (7, 4), (\n        \"onehot needs one row per station and one column per category — \"\n        \"expected shape (7, 4), got \" + repr(tuple(np.shape(onehot)))\n    )\n\ndef test_one_hot_per_row():\n    row_sums = np.asarray(onehot).sum(axis=1)\n    assert list(map(int, row_sums)) == [1, 1, 1, 1, 1, 1, 1], (\n        \"every row should contain a single 1 and zeros elsewhere; row sums \"\n        \"came out \" + repr(list(map(int, row_sums)))\n    )\n\ndef test_first_station():\n    assert list(map(int, np.asarray(onehot)[0])) == [0, 0, 0, 1], (\n        \"station one is sun, so its 1 belongs in the sun column (the last \"\n        \"one); got \" + repr(list(map(int, np.asarray(onehot)[0])))\n    )",
+      "hints": [
+        "np.eye(n) builds an n-by-n identity grid — n here is the number of categories, not the number of stations.",
+        "Index the identity with the whole codes array at once: np.eye(len(categories), dtype=int)[codes]."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: yesterday's\n# weather label for 7 stations.\nweather = [\"sun\", \"rain\", \"sun\", \"snow\", \"cloud\", \"sun\", \"rain\"]\ncategories = [\"cloud\", \"rain\", \"snow\", \"sun\"]\ncodes = np.array([categories.index(w) for w in weather])\n\n# Last step: build the one-hot matrix named onehot with np.eye indexing.\nonehot = np.eye(len(categories), dtype=int)[codes]"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a script that one-hot encodes five drink orders and\n  prints the matrix shape. Two of the offered lines belong in no correct\n  solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_codes_are_positions():\n    assert \"codes\" in globals(), \"the script should build an array named codes\"\n    assert list(map(int, codes)) == [2, 0, 2, 1, 0], (\n        \"codes should be each drink's position in categories; got \"\n        + repr(list(map(int, codes)))\n    )\n\ndef test_onehot_shape():\n    assert \"onehot\" in globals(), \"the script should build a matrix named onehot\"\n    assert tuple(np.shape(onehot)) == (5, 3), (\n        \"onehot needs one row per drink and one column per category — \"\n        \"expected shape (5, 3), got \" + repr(tuple(np.shape(onehot)))\n    )\n\ndef test_first_drink_row():\n    assert list(map(int, np.asarray(onehot)[0])) == [0, 0, 1], (\n        \"the first drink is tea, so its 1 belongs in the tea column; got \"\n        + repr(list(map(int, np.asarray(onehot)[0])))\n    )",
+      "hints": [
+        "Labels exist before codes, and codes exist before the one-hot matrix — the identity trick comes last.",
+        "The identity's size is the number of CATEGORIES (3 here, not 5) — and dividing codes by their maximum is scaling, which has no business near category labels."
+      ],
+      "solution": "import numpy as np\ndrinks = [\"tea\", \"coffee\", \"tea\", \"juice\", \"coffee\"]\ncategories = [\"coffee\", \"juice\", \"tea\"]\ncodes = np.array([categories.index(d) for d in drinks])\nonehot = np.eye(len(categories), dtype=int)[codes]\nprint(\"shape:\", onehot.shape)",
+      "parsonsLines": [
+        "import numpy as np",
+        "drinks = [\"tea\", \"coffee\", \"tea\", \"juice\", \"coffee\"]",
+        "categories = [\"coffee\", \"juice\", \"tea\"]",
+        "codes = np.array([categories.index(d) for d in drinks])",
+        "onehot = np.eye(len(categories), dtype=int)[codes]",
+        "print(\"shape:\", onehot.shape)"
+      ],
+      "parsonsDistractors": [
+        "onehot = np.eye(len(drinks), dtype=int)[codes]",
+        "onehot = codes / np.max(codes)"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This report encodes ten fruit orders and prints how many of each fruit was\n  ordered. It runs without error, but the counts line is wrong — find the\n  planted line and fix it. When fixed, it prints the four per-category\n  counts.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nfruit = [\"apple\", \"pear\", \"apple\", \"banana\", \"kiwi\",\n         \"apple\", \"pear\", \"banana\", \"apple\", \"kiwi\"]\ncategories = [\"apple\", \"banana\", \"kiwi\", \"pear\"]\ncodes = np.array([categories.index(f) for f in fruit])\nonehot = np.eye(len(categories), dtype=int)[codes]\n\ncounts = onehot.sum(axis=1)\nprint(\"apple banana kiwi pear ->\", counts)",
+      "testsSource": "def test_encoding_untouched():\n    assert tuple(np.shape(onehot)) == (10, 4), (\n        \"the encoding was already correct — the bug is in the counts line\"\n    )\n\ndef test_counts_one_per_category():\n    assert \"counts\" in globals(), \"keep the variable counts\"\n    assert len(list(counts)) == 4, (\n        \"counts should have one entry per category (4); it has \"\n        + repr(len(list(counts)))\n        + \" — check which axis the sum runs along\"\n    )\n\ndef test_counts_values():\n    assert list(map(int, counts)) == [4, 2, 2, 2], (\n        \"counts should be how many of each fruit was ordered, in category \"\n        \"order; got \" + repr(list(map(int, counts)))\n    )",
+      "hints": [
+        "The encoding itself is fine. Print onehot and picture what summing it row-wise versus column-wise would give.",
+        "axis=1 sums across each row — always 1 for one-hot. Per-category counts run down each column: axis=0."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nfruit = [\"apple\", \"pear\", \"apple\", \"banana\", \"kiwi\",\n         \"apple\", \"pear\", \"banana\", \"apple\", \"kiwi\"]\ncategories = [\"apple\", \"banana\", \"kiwi\", \"pear\"]\ncodes = np.array([categories.index(f) for f in fruit])\nonehot = np.eye(len(categories), dtype=int)[codes]\n\ncounts = onehot.sum(axis=0)\nprint(\"apple banana kiwi pear ->\", counts)"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>The category order is fixed: bike, bus, car, walk. Write a function\n  <code>encode(label)</code> that returns the one-hot row for a label, reproducing this\n  table — and encoding the one category the table does not show consistently\n  with it:</p>\n<table>\n<thead>\n<tr>\n<th>label</th>\n<th>encode(label)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td>&quot;bike&quot;</td>\n<td>[1, 0, 0, 0]</td>\n</tr>\n<tr>\n<td>&quot;bus&quot;</td>\n<td>[0, 1, 0, 0]</td>\n</tr>\n<tr>\n<td>&quot;walk&quot;</td>\n<td>[0, 0, 0, 1]</td>\n</tr>\n</tbody></table>\n",
+      "seed": "categories = [\"bike\", \"bus\", \"car\", \"walk\"]\n\ndef encode(label):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    result = encode(\"bike\")\n    assert result is not None, (\n        \"encode returned None — add a return statement that sends the row back\"\n    )\n\ndef test_bike():\n    r = encode(\"bike\")\n    assert r is not None, \"encode returned None — add a return statement\"\n    assert list(map(int, r)) == [1, 0, 0, 0], (\n        'encode(\"bike\") should be [1, 0, 0, 0]; got ' + repr(list(map(int, r)))\n    )\n\ndef test_bus():\n    r = encode(\"bus\")\n    assert r is not None, \"encode returned None — add a return statement\"\n    assert list(map(int, r)) == [0, 1, 0, 0], (\n        'encode(\"bus\") should be [0, 1, 0, 0]; got ' + repr(list(map(int, r)))\n    )\n\ndef test_walk():\n    r = encode(\"walk\")\n    assert r is not None, \"encode returned None — add a return statement\"\n    assert list(map(int, r)) == [0, 0, 0, 1], (\n        'encode(\"walk\") should be [0, 0, 0, 1]; got ' + repr(list(map(int, r)))\n    )\n\ndef test_unlisted_row():\n    r = encode(\"car\")\n    assert r is not None, \"encode returned None — add a return statement\"\n    assert list(map(int, r)) == [0, 0, 1, 0], (\n        'the table does not show \"car\", but the fixed category order does — '\n        \"car owns the third of the four columns; got \"\n        + repr(list(map(int, r)))\n    )",
+      "hints": [
+        "The fixed order bike, bus, car, walk tells you which column each label owns — including car, which the table leaves out.",
+        "Find the label's position with categories.index(label), then return that row of np.eye(len(categories), dtype=int)."
+      ],
+      "solution": "import numpy as np\n\ncategories = [\"bike\", \"bus\", \"car\", \"walk\"]\n\ndef encode(label):\n    row = np.eye(len(categories), dtype=int)[categories.index(label)]\n    return list(row)"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Why is bike=0, bus=1, car=2, walk=3 dangerous input for a linear model?",
+      "answer": "The model reads the codes as quantities: it is forced to claim the categories are ordered and equally spaced — bus exactly halfway between bike and car — which the labels never said."
+    },
+    {
+      "prompt": "What does the one-hot row for the third of four categories look like?",
+      "answer": "[0, 0, 1, 0] — zeros everywhere, a single 1 in the third column."
+    },
+    {
+      "prompt": "How many columns does one-hot encoding create for k categories?",
+      "answer": "k — one column per category, each free to carry its own weight in a linear model."
+    },
+    {
+      "prompt": "What do the column sums of a one-hot matrix tell you?",
+      "answer": "How many rows fall in each category — honest integer counts."
+    },
+    {
+      "prompt": "What does np.eye(4)[codes] do, piece by piece?",
+      "answer": "np.eye(4) is the 4-by-4 identity matrix, whose row i is the one-hot vector for category i; indexing with codes picks the matching row for every data point at once."
+    },
+    {
+      "prompt": "A label arrives that is not in the category list. What happens, and why is that good?",
+      "answer": "categories.index raises an error. Failing loudly beats silently encoding an unknown label as the wrong category."
+    }
+  ],
+  "approachesHtml": "<p><code>np.eye</code> indexing is one of two idiomatic constructions. The other compares\nthe codes column against every category position at once:</p>\n<pre><code class=\"language-python\">onehot = (codes[:, None] == np.arange(len(categories))).astype(int)\n</code></pre>\n<p><code>codes[:, None]</code> stands the codes up as a column; <code>np.arange(4)</code> lays the\npositions <code>[0 1 2 3]</code> along a row; the <code>==</code> broadcasts into the full grid of\nmatches, and <code>.astype(int)</code> turns True/False into 1/0. Same matrix, no\nidentity needed — and it reads as the definition: a 1 exactly where the row&#39;s\ncode equals the column&#39;s category.</p>\n"
+}

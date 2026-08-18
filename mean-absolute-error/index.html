@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Mean absolute error (MAE) answers the same question as MSE — how badly does the line miss? — with a different temperament." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/mean-absolute-error/" />
+    <title>Mean Absolute Error — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Mean Absolute Error</h1><section class="explainer prose"><p><strong>Mean absolute error (MAE)</strong> answers the same question as MSE — how badly
+does the line miss? — with a different temperament.</p>
+<p>The recipe: take each <strong>residual</strong> (one home&#39;s miss: actual price minus
+predicted price), drop its sign with the <strong>absolute value</strong> (the size of the
+miss, direction ignored — a miss of −28 counts as 28), then take the <strong>mean</strong>
+(add them up, divide by the number of homes).</p>
+<p>Two things change compared with squaring. First, units: MAE stays in the
+target&#39;s own units. An MAE of 30 here means the line is off by about thirty
+thousand dollars on a typical home — a sentence you can say to another
+person. MSE&#39;s squared units cannot be read that way.</p>
+<p>Second, and more important: sensitivity to outliers. Squaring a miss of 300
+turns it into 90,000 — one bad point can swamp the combined contribution of
+every other home. The absolute value just adds 300 to the pile. So when one
+weird sale enters the data, MSE can jump several-fold while MAE moves
+modestly. The example below shows exactly that, with numbers.</p>
+<p>The order of operations is the whole trick: average the <em>absolute</em> misses,
+never the raw ones. The raw residuals of a least-squares line average to zero
+by construction — positives and negatives cancel exactly — so <code>np.abs</code> must
+be applied before <code>np.mean</code>, not after.</p>
+<p>Choose by purpose: report MAE when you want an honest &quot;typically off by this
+much&quot;; watch MSE when large misses are the thing you cannot afford.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — the same 14
+# homes as the mean-squared-error page. Sizes in square metres, prices in
+# thousands of dollars.
+size = np.array([ 50,  61,  70,  76,  78, 109, 144,
+                 147, 150, 153, 164, 165, 190, 201])
+price = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,
+                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])
+
+m, b = np.polyfit(size, price, 1)
+residuals = price - (m * size + b)
+
+# MAE: drop each miss's sign, then average. Same units as price ($k).
+mae = np.mean(np.abs(residuals))
+mse = np.mean(residuals ** 2)
+print(&quot;MAE (clean):&quot;, round(mae, 1))
+print(&quot;MSE (clean):&quot;, round(mse, 1))
+
+# One outlier arrives: a 150 m² home sold distressed at 152 $k, far below
+# the line. Score the SAME line again with it included.
+size2 = np.append(size, 150)
+price2 = np.append(price, 152.0)
+residuals2 = price2 - (m * size2 + b)
+
+mae2 = np.mean(np.abs(residuals2))
+mse2 = np.mean(residuals2 ** 2)
+
+show_plot({
+    &quot;kind&quot;: &quot;xy&quot;,
+    &quot;points&quot;: np.column_stack([size2, price2]).tolist(),
+    &quot;lines&quot;: [{&quot;m&quot;: float(m), &quot;b&quot;: float(b), &quot;label&quot;: &quot;fit&quot;}],
+    &quot;xlabel&quot;: &quot;size (m²)&quot;,
+    &quot;ylabel&quot;: &quot;price ($k)&quot;,
+})
+print(&quot;MAE with the outlier:&quot;, round(mae2, 1))
+print(&quot;MSE with the outlier:&quot;, round(mse2, 1))</code></pre></section></article></main></div>
+  </body>
+</html>

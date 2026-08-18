@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "uuid": "26aeb5bd-37df-45d7-a394-5cf65961ae6b",
+    "slug": "k-means",
+    "title": "k-Means Clustering",
+    "concepts": [
+      "k-means"
+    ],
+    "prerequisites": [
+      "numpy-arrays"
+    ],
+    "practices": [
+      "numpy-arrays"
+    ],
+    "confusable_with": [
+      "k-nearest-neighbors"
+    ],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 18
+  },
+  "explainerHtml": "<p>k-means finds k groups in unlabeled points. Nobody tells it what the groups\nare; it discovers them from geometry alone. You choose <strong>k</strong> — the number of\nclusters — and the algorithm alternates two simple steps:</p>\n<p><strong>Assign:</strong> give every point to its nearest center. <strong>Update:</strong> move each\ncenter to the <strong>centroid</strong> of its points — their average position, the mean\nof the x&#39;s and the mean of the y&#39;s.</p>\n<p>Repeat. Moving the centers changes which center is nearest, which changes the\nassignments, which moves the centers again. When a full round moves nothing,\nthe clustering has <strong>converged</strong> — stopped changing — and the loop ends. This\nalternation is Lloyd&#39;s algorithm.</p>\n<p>How good is the result? <strong>Inertia</strong>: take every point&#39;s squared distance to\nits assigned center and add them all up. Small inertia means points sit close\nto their centers — tight clusters. It is a fit-to-these-points score, not a\ntruth score: adding more centers always lowers it (24 centers for 24 points\nreaches zero), so it compares runs at the same k, never across different k&#39;s.</p>\n<p>The example starts lazily, using the first three drop-offs as centers — all\nthree from the same neighborhood. Watch the cluster sizes print each round:\n20/3/1 untangles to 8/8/8 as the centers walk apart. A bad start does not\nalways recover this cleanly; serious code runs several starts and keeps the\nlowest-inertia result.</p>\n<p>Do not confuse this with k-nearest-neighbors. kNN is supervised: labeled\nexamples vote on a new query point. k-means has no labels and no query — its\nk counts the clusters you ask for, not voting neighbors.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline with a fixed seed — not\n# real GPS records. 24 delivery drop-offs, in km east/north of the city\n# center. Three busy neighborhoods; we want one depot in each.\nX = np.array([[3.2, 2.3], [2.2, 2.8], [1.3, 2.8], [6.8, 5.4],\n              [9.5, 8.1], [11.7, 1.4], [6.7, 7.9], [11.3, 3.2],\n              [3.9, 3.3], [6.5, 7.5], [6.1, 7.3], [7.8, 8.9],\n              [10, 1.7], [3.1, 1.7], [3.5, 1.9], [10.2, 3.6],\n              [11.8, 1.1], [4.3, 3.4], [6.2, 8], [9.1, -0.5],\n              [2.3, 3.9], [5.7, 8.6], [9.6, 2], [9.2, 1.8]])\n\nk = 3\ncenters = X[:3].copy()   # a lazy start: the first three drop-offs\nfor round_no in range(1, 21):\n    d = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)  # squared distance, each drop-off to each depot\n    assign = d.argmin(axis=1)            # nearest depot for every drop-off\n    new_centers = np.array([X[assign == j].mean(axis=0) for j in range(k)])\n    moved = float(np.abs(new_centers - centers).max())\n    centers = new_centers\n    print(\"round\", round_no, \"cluster sizes:\", np.bincount(assign, minlength=k).tolist())\n    if moved == 0.0:\n        break\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": X.tolist(),\n    \"lines\": [{\"points\": [[float(cx) - 0.4, float(cy)], [float(cx) + 0.4, float(cy)]],\n               \"label\": \"depot \" + str(j)} for j, (cx, cy) in enumerate(centers)],\n    \"xlabel\": \"km east\",\n    \"ylabel\": \"km north\",\n})\ninertia = float(((X - centers[assign]) ** 2).sum())\nprint(\"inertia:\", round(inertia, 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "inertia: 348.7",
+      "inertia: 0.0",
+      "inertia: 48.9"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The squared distances from every drop-off to the three final depot sites\n  are already computed — the assignment step is missing. For every drop-off,\n  find the index of its nearest depot and store the 24 indices in a variable\n  named <code>assign</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic-but-realistic drop-offs as the example above.\nX = np.array([[3.2, 2.3], [2.2, 2.8], [1.3, 2.8], [6.8, 5.4],\n              [9.5, 8.1], [11.7, 1.4], [6.7, 7.9], [11.3, 3.2],\n              [3.9, 3.3], [6.5, 7.5], [6.1, 7.3], [7.8, 8.9],\n              [10, 1.7], [3.1, 1.7], [3.5, 1.9], [10.2, 3.6],\n              [11.8, 1.1], [4.3, 3.4], [6.2, 8], [9.1, -0.5],\n              [2.3, 3.9], [5.7, 8.6], [9.6, 2], [9.2, 1.8]])\n\n# The three depot sites the example converged to.\ncenters = np.array([[10.36, 1.79], [6.91, 7.71], [2.98, 2.76]])\n\nd = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)\n# Each row of d: one drop-off's squared distance to depot 0, 1 and 2.\n\n# The assignment step: for every drop-off, the index of its nearest depot.\n# assign = ...",
+      "testsSource": "def test_assign_defined():\n    assert \"assign\" in globals(), \"define a variable named assign\"\n\ndef test_one_depot_per_dropoff():\n    assert len(assign) == 24, (\n        \"assign needs one depot index per drop-off, 24 in all; \"\n        \"got \" + repr(len(assign)) + \" entries\"\n    )\n\ndef test_assign_values():\n    expected = [2, 2, 2, 1, 1, 0, 1, 0, 2, 1, 1, 1, 0, 2, 2, 0, 0, 2, 1, 0, 2, 1, 0, 0]\n    assert [int(a) for a in assign] == expected, (\n        \"each entry should be the index (0, 1 or 2) of that drop-off's \"\n        \"NEAREST depot; got \" + repr([int(a) for a in assign])\n    )",
+      "hints": [
+        "Each row of d holds one drop-off's three squared distances — you want the position of the smallest value in every row.",
+        "d.argmin(axis=1) does exactly that: the index of the row-wise minimum, one per drop-off."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic-but-realistic drop-offs as the example above.\nX = np.array([[3.2, 2.3], [2.2, 2.8], [1.3, 2.8], [6.8, 5.4],\n              [9.5, 8.1], [11.7, 1.4], [6.7, 7.9], [11.3, 3.2],\n              [3.9, 3.3], [6.5, 7.5], [6.1, 7.3], [7.8, 8.9],\n              [10, 1.7], [3.1, 1.7], [3.5, 1.9], [10.2, 3.6],\n              [11.8, 1.1], [4.3, 3.4], [6.2, 8], [9.1, -0.5],\n              [2.3, 3.9], [5.7, 8.6], [9.6, 2], [9.2, 1.8]])\n\n# The three depot sites the example converged to.\ncenters = np.array([[10.36, 1.79], [6.91, 7.71], [2.98, 2.76]])\n\nd = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)\n# Each row of d: one drop-off's squared distance to depot 0, 1 and 2.\n\n# The assignment step: for every drop-off, the index of its nearest depot.\nassign = d.argmin(axis=1)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into one full round of Lloyd&#39;s algorithm on nine points:\n  compute the squared distances, assign each point to its nearest center,\n  move each center to the mean of its points, and print the new centers. Two\n  of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_assign_defined():\n    assert \"assign\" in globals(), (\n        \"assemble the script so it builds assign — each point's nearest center\"\n    )\n\ndef test_assignment_step():\n    assert [int(a) for a in assign] == [0, 0, 0, 1, 1, 1, 2, 2, 2], (\n        \"assign should send every point to its NEAREST center; \"\n        \"got \" + repr([int(a) for a in assign])\n    )\n\ndef test_update_step():\n    assert abs(float(centers[1][0]) - 5.6333) < 0.01 and abs(float(centers[1][1]) - 5.7) < 0.01, (\n        \"each new center should be the MEAN position of its assigned points; \"\n        \"got center 1 = \" + repr([round(float(v), 2) for v in centers[1]])\n    )",
+      "hints": [
+        "The order is fixed by dependency: data, then d, then assign, then the center update that uses assign, then the print.",
+        "Assignment wants the SMALLEST distance (argmin), and the update wants the mean of each cluster's points — a sum would grow with cluster size."
+      ],
+      "solution": "import numpy as np\nX = np.array([[1.2, 1.0], [0.8, 1.6], [1.9, 0.7], [5.6, 5.0], [6.1, 5.8],\n              [5.2, 6.3], [9.0, 1.2], [8.4, 0.6], [9.6, 1.8]])\ncenters = np.array([[2.0, 2.0], [5.0, 5.0], [8.0, 2.0]])\nd = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)\nassign = d.argmin(axis=1)\ncenters = np.array([X[assign == j].mean(axis=0) for j in range(3)])\nprint(\"new centers:\", np.round(centers, 2).tolist())",
+      "parsonsLines": [
+        "import numpy as np",
+        "X = np.array([[1.2, 1.0], [0.8, 1.6], [1.9, 0.7], [5.6, 5.0], [6.1, 5.8],",
+        "              [5.2, 6.3], [9.0, 1.2], [8.4, 0.6], [9.6, 1.8]])",
+        "centers = np.array([[2.0, 2.0], [5.0, 5.0], [8.0, 2.0]])",
+        "d = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)",
+        "assign = d.argmin(axis=1)",
+        "centers = np.array([X[assign == j].mean(axis=0) for j in range(3)])",
+        "print(\"new centers:\", np.round(centers, 2).tolist())"
+      ],
+      "parsonsDistractors": [
+        "assign = d.argmax(axis=1)",
+        "centers = np.array([X[assign == j].sum(axis=0) for j in range(3)])"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This update step runs without a warning and prints three tidy depot sites —\n  look closely at them. One line is wrong. Find it and fix it; when fixed,\n  each depot lands on the average position of its assigned drop-offs.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: nine drop-offs,\n# km east/north of the city center.\nX = np.array([[1.2, 1.0], [0.8, 1.6], [1.9, 0.7], [5.6, 5.0], [6.1, 5.8],\n              [5.2, 6.3], [9.0, 1.2], [8.4, 0.6], [9.6, 1.8]])\ncenters = np.array([[2.0, 2.0], [5.0, 5.0], [8.0, 2.0]])\n\nd = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)\nassign = d.argmin(axis=1)\n\nfor j in range(3):\n    centers[j] = X[assign == j].mean()\nprint(\"depot sites:\", np.round(centers, 2).tolist())",
+      "testsSource": "def test_assignment_unchanged():\n    assert [int(a) for a in assign] == [0, 0, 0, 1, 1, 1, 2, 2, 2], (\n        \"the assignment step is not the bug — leave d and assign as they are\"\n    )\n\ndef test_depot_positions():\n    ok = (abs(float(centers[0][0]) - 1.3) < 0.01 and abs(float(centers[0][1]) - 1.1) < 0.01\n          and abs(float(centers[2][0]) - 9.0) < 0.01 and abs(float(centers[2][1]) - 1.2) < 0.01)\n    assert ok, (\n        \"each depot needs TWO numbers: the mean of its drop-offs' x values and \"\n        \"the mean of their y values, computed separately; \"\n        \"got \" + repr([[round(float(v), 2) for v in c] for c in centers])\n    )",
+      "hints": [
+        "Print the depot sites: every one has identical x and y. What would average a cluster's x's and y's together into one number?",
+        ".mean() with no axis averages ALL the numbers in the block into one scalar. Average column-wise instead: .mean(axis=0)."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise: nine drop-offs,\n# km east/north of the city center.\nX = np.array([[1.2, 1.0], [0.8, 1.6], [1.9, 0.7], [5.6, 5.0], [6.1, 5.8],\n              [5.2, 6.3], [9.0, 1.2], [8.4, 0.6], [9.6, 1.8]])\ncenters = np.array([[2.0, 2.0], [5.0, 5.0], [8.0, 2.0]])\n\nd = ((X[:, None, :] - centers[None, :, :]) ** 2).sum(axis=2)\nassign = d.argmin(axis=1)\n\nfor j in range(3):\n    centers[j] = X[assign == j].mean(axis=0)\nprint(\"depot sites:\", np.round(centers, 2).tolist())"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>The three depots are built. Write a function <code>nearest_depot(x, y)</code> that\n  says which depot serves a location, reproducing this table (coordinates in\n  km east/north) — and behaving consistently between and beyond its rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">x</th>\n<th align=\"right\">y</th>\n<th align=\"right\">nearest_depot(x, y)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">3.5</td>\n<td align=\"right\">2.0</td>\n<td align=\"right\">2</td>\n</tr>\n<tr>\n<td align=\"right\">7.0</td>\n<td align=\"right\">8.0</td>\n<td align=\"right\">1</td>\n</tr>\n<tr>\n<td align=\"right\">9.8</td>\n<td align=\"right\">1.0</td>\n<td align=\"right\">0</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# The three depot sites.\ndepots = np.array([[10.36, 1.79], [6.91, 7.71], [2.98, 2.76]])\n\ndef nearest_depot(x, y):\n    ...",
+      "testsSource": "def test_returns_a_depot_index():\n    assert nearest_depot(3.5, 2.0) is not None, (\n        \"nearest_depot should return a depot index — add the return\"\n    )\n\ndef test_row_1():\n    assert int(nearest_depot(3.5, 2.0)) == 2, (\n        \"nearest_depot(3.5, 2.0) should be 2; got \" + repr(int(nearest_depot(3.5, 2.0)))\n    )\n\ndef test_row_2():\n    assert int(nearest_depot(7.0, 8.0)) == 1, (\n        \"nearest_depot(7.0, 8.0) should be 1; got \" + repr(int(nearest_depot(7.0, 8.0)))\n    )\n\ndef test_row_3():\n    assert int(nearest_depot(9.8, 1.0)) == 0, (\n        \"nearest_depot(9.8, 1.0) should be 0; got \" + repr(int(nearest_depot(9.8, 1.0)))\n    )\n\ndef test_between_the_rows():\n    assert int(nearest_depot(6.0, 4.5)) == 1, (\n        \"a location between the rows must be measured against all three \"\n        \"depots, not looked up from the table; got \" + repr(int(nearest_depot(6.0, 4.5)))\n    )",
+      "hints": [
+        "Inside the function, build the location with np.array([x, y]), subtract it from depots, square, and sum each row — three squared distances, one per depot.",
+        "The answer is the index of the smallest: return int(d.argmin()). No square root needed — the closest stays closest."
+      ],
+      "solution": "import numpy as np\n\n# The three depot sites.\ndepots = np.array([[10.36, 1.79], [6.91, 7.71], [2.98, 2.76]])\n\ndef nearest_depot(x, y):\n    d = ((depots - np.array([x, y])) ** 2).sum(axis=1)\n    return int(d.argmin())"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Name the two steps k-means alternates, in one sentence each.",
+      "answer": "Assign: every point joins its nearest center. Update: every center moves to the mean position of the points assigned to it."
+    },
+    {
+      "prompt": "What does inertia measure, and what is its value if every point sits exactly on its center?",
+      "answer": "The sum of every point's squared distance to its assigned center — tighter clusters, smaller inertia. If every point sits on its center it is exactly zero."
+    },
+    {
+      "prompt": "Why can't you use inertia to decide whether k=3 beats k=10?",
+      "answer": "Inertia always drops as k grows — more centers means shorter distances, reaching zero when every point gets its own. It only compares runs at the SAME k."
+    },
+    {
+      "prompt": "When does Lloyd's algorithm stop?",
+      "answer": "When a full round changes nothing — no center moves, so no assignment can change either. The example hit that in round 5."
+    },
+    {
+      "prompt": "Does the starting position of the centers matter?",
+      "answer": "Yes. The alternation only ever improves locally, so a bad start can settle into a poor clustering. The example's lazy start recovered; serious code runs several starts and keeps the lowest-inertia result."
+    },
+    {
+      "prompt": "k-means and kNN both have a k. What does each count?",
+      "answer": "k-means: the number of clusters to find in unlabeled data. kNN: the number of labeled neighbors that vote on one query. Unrelated dials in unrelated algorithms."
+    }
+  ],
+  "approachesHtml": "<p>The lazy start worked here, but it is the weakest link — three centers born in\none neighborhood can converge with two neighborhoods sharing a single depot.\nThe standard defenses keep the same loop and change only the birth of\n<code>centers</code>:</p>\n<ul>\n<li><strong>Restarts:</strong> run the whole loop from several different starting trios\n(e.g. different rows of <code>X</code>) and keep the run with the lowest inertia —\ninertia is comparable across runs at the same k.</li>\n<li><strong>Spread-out starts (the k-means++ idea):</strong> pick the first center at\nrandom, then prefer points far from every center chosen so far. Starting\nspread out makes the merged-neighborhood trap rare.</li>\n</ul>\n<p>Both are a dozen lines around the example&#39;s loop, with the loop itself\nunchanged.</p>\n"
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A NumPy array is a grid of numbers that behaves like a single value." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/numpy-arrays/" />
+    <title>NumPy Arrays — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">NumPy Arrays</h1><section class="explainer prose"><p>A NumPy array is a grid of numbers that behaves like a single value. Put twelve
+practice times in a plain Python list and you must write a loop to do anything
+with them; put them in an array and one line of arithmetic touches every entry
+at once.</p>
+<p>That style is called <strong>vectorized</strong> — plain practice: you say what should
+happen to the whole collection, and NumPy runs the loop for you in fast
+compiled code. <code>minutes / 60</code> divides every entry by 60. <code>np.mean(minutes)</code>
+averages them all; <code>np.max(minutes)</code> finds the largest. No index variable, no
+accumulator, no off-by-one to get wrong.</p>
+<p>Two ideas unlock the rest. <strong>Shape</strong> is the size along each axis — plain
+practice: <code>(12,)</code> means one axis holding 12 entries, and <code>(8, 4)</code> would mean 8
+rows and 4 columns. Most NumPy bugs are a shape you did not expect, so print
+it early.</p>
+<p><strong>Slicing</strong> cuts out pieces by position. Positions count from 0, and
+<code>minutes[:3]</code> takes positions 0, 1 and 2 — the stop position is never
+included. <code>minutes[7:]</code> takes everything from position 7 to the end.</p>
+<p>The example below does the same job twice — a mean by hand-written loop, then
+the same mean vectorized — so you can see they agree exactly. The loop is not
+wrong, and writing it once is worth it. But everything ahead in this course —
+fitting lines, scaling features, encoding categories — is built from
+vectorized one-liners, so the habit to build now is simple: reach for the
+whole-array operation first.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not real users.
+# Minutes of coding practice logged by 12 learners yesterday.
+minutes = np.array([32, 47, 19, 63, 28, 41, 55, 22, 38, 50, 26, 44])
+
+print(&quot;shape:&quot;, minutes.shape)      # one axis, 12 entries
+print(&quot;first three:&quot;, minutes[:3])  # positions 0, 1, 2 — stop is excluded
+
+# The loop way: visit every entry yourself.
+total = 0
+for m in minutes:
+    total = total + m
+print(&quot;loop mean:&quot;, round(total / len(minutes), 2))
+
+# The array way: one call each, no loop to get wrong.
+print(&quot;np mean:&quot;, round(float(np.mean(minutes)), 2))
+print(&quot;max:&quot;, int(np.max(minutes)))</code></pre></section></article></main></div>
+  </body>
+</html>

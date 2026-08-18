@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="The confusion matrix left four counts on the table. Precision and recall are the two most useful questions you can ask of them." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/precision-recall/" />
+    <title>Precision &amp; Recall — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Precision &amp; Recall</h1><section class="explainer prose"><p>The confusion matrix left four counts on the table. <strong>Precision</strong> and
+<strong>recall</strong> are the two most useful questions you can ask of them. Both are
+about the <strong>positive class</strong> — the thing you are hunting; here, defective
+parts.</p>
+<p><strong>Precision</strong> asks: <em>when the camera flags a part, how often is it right?</em>
+Take everything flagged — TP + FP — and see what share of it was truly
+defective: precision = TP / (TP + FP). On a new 50-part batch, our camera
+flags 12 parts and 9 are real defects: precision is 9 of 12, or 0.75.
+Precision is the trustworthiness of an alarm. When it is low, workers learn
+to ignore the flag.</p>
+<p><strong>Recall</strong> asks: <em>of all the truly defective parts, how many did we catch?</em>
+Take every real defect — TP + FN — and see what share got flagged:
+recall = TP / (TP + FN). The batch holds 15 real defects and the camera
+catches 9: recall is 9 of 15. Recall is coverage of the actual
+problem. When it is low, bad parts ship.</p>
+<p>Same numerator, different denominator — that is the entire difference.
+Precision divides the catches by the model&#39;s <em>claims</em>; recall divides them
+by the world&#39;s <em>defects</em>.</p>
+<p>The two pull against each other. Flag only on certainty and precision rises
+while recall falls; flag on any suspicion and recall rises while precision
+drowns in false alarms. Which matters more is a question about costs, not
+about math.</p>
+<p>Neither is accuracy. Accuracy — right calls out of all calls — counts the
+easy true negatives, so on a mostly-OK batch it can look superb while most
+defects slip through. Precision and recall never touch TN: they grade the
+model only on the class you care about.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not a real
+# production line. The camera inspector on a 50-part batch: 1 = defective,
+# 0 = OK. 15 parts are truly defective. The camera flags 12 parts, and 9 of
+# those flags are right.
+y_true = np.array([0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 0, 0,
+                   1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 0,
+                   0, 0, 1, 0, 0, 0, 0, 0, 0, 0])
+y_pred = np.array([0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0,
+                   0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1,
+                   0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+tp = np.sum((y_true == 1) &amp; (y_pred == 1))   # defective and flagged
+fp = np.sum((y_true == 0) &amp; (y_pred == 1))   # OK but flagged
+fn = np.sum((y_true == 1) &amp; (y_pred == 0))   # defective but passed
+
+print(&quot;TP:&quot;, int(tp), &quot;FP:&quot;, int(fp), &quot;FN:&quot;, int(fn))
+
+# Precision: when the camera flags a part, how often is it right?
+precision = tp / (tp + fp)
+print(&quot;flagged:&quot;, int(tp + fp), &quot;- truly defective among them:&quot;, int(tp))
+print(&quot;precision:&quot;, round(float(precision), 2))
+
+# Recall: of all the truly defective parts, how many did it catch?
+recall = tp / (tp + fn)
+print(&quot;truly defective:&quot;, int(tp + fn), &quot;- caught by the camera:&quot;, int(tp))
+print(&quot;recall:&quot;, round(float(recall), 2))</code></pre></section></article></main></div>
+  </body>
+</html>

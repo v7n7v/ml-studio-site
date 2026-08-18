@@ -1,0 +1,124 @@
+{
+  "meta": {
+    "uuid": "90320379-e2aa-4b39-97ea-36763142ff75",
+    "slug": "overfitting",
+    "title": "Overfitting",
+    "concepts": [
+      "overfitting"
+    ],
+    "prerequisites": [
+      "train-test-split"
+    ],
+    "practices": [
+      "train-test-split"
+    ],
+    "confusable_with": [
+      "bias-variance"
+    ],
+    "difficulty": 2,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 15
+  },
+  "explainerHtml": "<p>Give a curve enough knobs and it will pass through every training point — by\nbending toward the <strong>noise</strong>, the part of the data that carries no pattern.\nThat is <strong>overfitting</strong>: the model memorizes the data it saw and gets worse at\nthe only job that matters, predicting data it did not see.</p>\n<p>A <strong>polynomial</strong> is a curve built by adding powers of x, one knob per power;\nits <strong>degree</strong> is its bend budget. Degree 1 is a straight line with two\nnumbers to tune; degree 9 has ten, enough to thread through nearly every\none of twelve points. Raising the degree can only improve the <strong>training\nerror</strong> — the average squared miss on the points used for fitting — because an\nextra knob never hurts on data being memorized. Which is exactly why training\nerror cannot be trusted as a report card.</p>\n<p>The example fits the same twelve students twice, then scores both fits on six\nstudents held out the way the last page taught. Degree 1: train MSE 34.0, test\nMSE 43.3 — an honest pair, close together. Degree 9: train MSE 0.3, nearly\nperfect — and test MSE 167.5, hundreds of times worse than its training error\nadvertises. The wiggles between the training points are not shape the curve\ndiscovered; they are noise it swallowed.</p>\n<p>The general pattern is worth memorizing. As the bend budget grows, training\nerror slides toward zero — while test error falls, bottoms out, then climbs.\nLeft of the bottom is <strong>underfitting</strong>: too few knobs to capture even the real\nshape, so both errors are high. Right of it, every extra knob is spent on\nnoise.</p>\n<p>The defence is the previous page: hold data out, and let the held-out score do\nthe judging.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated offline for this lesson. Hours\n# studied and exam scores (points, 0-100) for 12 students, plus 6 more\n# students held out as the test set.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\n# Two fits on the SAME training points: a straight line, and a degree-9\n# polynomial - ten knobs, enough to bend through nearly every point.\nc1 = np.polyfit(h_train, s_train, 1)\nc9 = np.polyfit(h_train, s_train, 9)\n\ndef mse(actual, predicted):\n    return np.mean((actual - predicted) ** 2)\n\ncurve = np.linspace(0.5, 9.6, 120)\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([h_train, s_train]).tolist(),\n    \"lines\": [\n        {\"m\": float(c1[0]), \"b\": float(c1[1]), \"label\": \"degree 1\"},\n        {\"points\": np.column_stack([curve, np.polyval(c9, curve)]).tolist(),\n         \"label\": \"degree 9\"},\n    ],\n    \"xlabel\": \"hours studied\",\n    \"ylabel\": \"exam score (points)\",\n})\n\nprint(\"degree 1: train MSE\", round(mse(s_train, np.polyval(c1, h_train)), 1),\n      \"| test MSE\", round(mse(s_test, np.polyval(c1, h_test)), 1))\nprint(\"degree 9: train MSE\", round(mse(s_train, np.polyval(c9, h_train)), 1),\n      \"| test MSE\", round(mse(s_test, np.polyval(c9, h_test)), 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "degree 9: train MSE 0.3 | test MSE 0.3",
+      "degree 9: train MSE 167.5 | test MSE 0.3",
+      "degree 9: train MSE 0.3 | test MSE 167.5"
+    ],
+    "correctIndex": 2
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>Both fits and both training errors are computed. The last step is missing:\n  score each fit on the six held-out students, storing the results in\n  <code>test_mse_1</code> and <code>test_mse_9</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\nc1 = np.polyfit(h_train, s_train, 1)\nc9 = np.polyfit(h_train, s_train, 9)\n\ntrain_mse_1 = np.mean((s_train - np.polyval(c1, h_train)) ** 2)\ntrain_mse_9 = np.mean((s_train - np.polyval(c9, h_train)) ** 2)\n\n# Last step: the same scoring, on the six held-out students.\n# test_mse_1 = ...\n# test_mse_9 = ...",
+      "testsSource": "def test_both_defined():\n    assert \"test_mse_1\" in globals(), (\n        \"define test_mse_1 - the straight line's error on the held-out students\"\n    )\n    assert \"test_mse_9\" in globals(), (\n        \"define test_mse_9 - the degree-9 fit's error on the held-out students\"\n    )\n\ndef test_test_mse_1_value():\n    assert \"test_mse_1\" in globals(), (\n        \"define test_mse_1 - the straight line's error on the held-out students\"\n    )\n    assert abs(test_mse_1 - 43.31) < 0.5, (\n        \"test_mse_1 should average the squared misses of the degree-1 fit on \"\n        \"the held-out students: s_test vs np.polyval(c1, h_test); \"\n        \"got \" + repr(round(float(test_mse_1), 2))\n    )\n\ndef test_test_mse_9_value():\n    assert \"test_mse_9\" in globals(), (\n        \"define test_mse_9 - the degree-9 fit's error on the held-out students\"\n    )\n    assert abs(test_mse_9 - 167.5) < 1.5, (\n        \"test_mse_9 should average the squared misses of the degree-9 fit on \"\n        \"the held-out students: s_test vs np.polyval(c9, h_test); \"\n        \"got \" + repr(round(float(test_mse_9), 2))\n    )",
+      "hints": [
+        "The pattern is already on screen: `train_mse_1` averages squared misses on the training students. Repeat it with the test arrays.",
+        "`test_mse_9 = np.mean((s_test - np.polyval(c9, h_test)) ** 2)` — and the same shape with `c1` for the line."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\nc1 = np.polyfit(h_train, s_train, 1)\nc9 = np.polyfit(h_train, s_train, 9)\n\ntrain_mse_1 = np.mean((s_train - np.polyval(c1, h_train)) ** 2)\ntrain_mse_9 = np.mean((s_train - np.polyval(c9, h_train)) ** 2)\n\n# Last step: the same scoring, on the six held-out students.\ntest_mse_1 = np.mean((s_test - np.polyval(c1, h_test)) ** 2)\ntest_mse_9 = np.mean((s_test - np.polyval(c9, h_test)) ** 2)"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: fit a degree-7 polynomial to eight\n  students, then measure how badly it predicts two students it never saw,\n  printing that mean squared error rounded to one decimal. Two of the offered\n  lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_degree_7_fit():\n    assert \"c7\" in globals(), (\n        \"fit the eight students with np.polyfit at degree 7, storing the \"\n        \"coefficients in c7\"\n    )\n    assert len(c7) == 8, (\n        \"c7 should hold the 8 coefficients of a degree-7 fit of score \"\n        \"against hours; got \" + repr(len(c7)) + \" coefficients\"\n    )\n\ndef test_new_student_mse():\n    assert \"new_mse\" in globals(), (\n        \"compute new_mse - the mean squared miss on the two NEW students\"\n    )\n    assert abs(new_mse - 46.78) < 1.0, (\n        \"new_mse must score the degree-7 fit on students it never saw: \"\n        \"s_new vs np.polyval(c7, h_new); got \" + repr(round(float(new_mse), 2))\n    )",
+      "hints": [
+        "Data first, then the fit, then the score. The degree-7 curve passes almost exactly through all eight training students — its training error is useless as a check.",
+        "The whole point is scoring on `h_new` and `s_new`, the two students the fit never saw. Any line that scores the fit on `hours` and `score` is measuring memorization."
+      ],
+      "solution": "import numpy as np\nhours = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])\nscore = np.array([46.4, 52.6, 60.0, 59.5, 76.4, 77.2, 74.2, 77.5])\nh_new = np.array([2.5, 5.5])\ns_new = np.array([58.7, 70.9])\nc7 = np.polyfit(hours, score, 7)\nnew_mse = np.mean((s_new - np.polyval(c7, h_new)) ** 2)\nprint(\"degree 7 new-student MSE:\", round(new_mse, 1))",
+      "parsonsLines": [
+        "import numpy as np",
+        "hours = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])",
+        "score = np.array([46.4, 52.6, 60.0, 59.5, 76.4, 77.2, 74.2, 77.5])",
+        "h_new = np.array([2.5, 5.5])",
+        "s_new = np.array([58.7, 70.9])",
+        "c7 = np.polyfit(hours, score, 7)",
+        "new_mse = np.mean((s_new - np.polyval(c7, h_new)) ** 2)",
+        "print(\"degree 7 new-student MSE:\", round(new_mse, 1))"
+      ],
+      "parsonsDistractors": [
+        "new_mse = np.mean((score - np.polyval(c7, hours)) ** 2)",
+        "h_new, s_new = hours[:2], score[:2]"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script is meant to compare degree 1 and degree 9 on the held-out\n  students, so the printed numbers can pick the better model. It runs — but\n  one line is wrong, and it makes degree 9 look far better than it is. Find\n  the line and fix it.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\nc1 = np.polyfit(h_train, s_train, 1)\nc9 = np.polyfit(h_train, s_train, 9)\n\nmse_1 = np.mean((s_test - np.polyval(c1, h_test)) ** 2)\nmse_9 = np.mean((s_train - np.polyval(c9, h_train)) ** 2)\nprint(\"degree 1 test MSE:\", round(mse_1, 1))\nprint(\"degree 9 test MSE:\", round(mse_9, 1))",
+      "testsSource": "def test_fits_unchanged():\n    assert len(c1) == 2 and len(c9) == 10, (\n        \"keep both fits as written - degree 1 and degree 9; the bug is not \"\n        \"in np.polyfit\"\n    )\n    assert abs(c1[0] - 4.7822) < 0.05, (\n        \"keep both fits as written - the bug is not in np.polyfit\"\n    )\n\ndef test_mse_1_unchanged():\n    assert abs(mse_1 - 43.31) < 0.5, (\n        \"mse_1 was already right - the bug is in how mse_9 is computed; \"\n        \"got \" + repr(round(float(mse_1), 2))\n    )\n\ndef test_mse_9_scores_test_students():\n    assert abs(mse_9 - 167.5) < 1.5, (\n        \"mse_9 must score the degree-9 curve on the six HELD-OUT students: \"\n        \"s_test vs np.polyval(c9, h_test), not the students it was fitted \"\n        \"to; got \" + repr(round(float(mse_9), 2))\n    )",
+      "hints": [
+        "The label says \"test MSE\" twice, but only one of the two lines actually touches the test arrays. Compare them word by word.",
+        "A degree-9 fit scored on its own twelve training students will always look nearly perfect — that number says nothing about new students."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\nc1 = np.polyfit(h_train, s_train, 1)\nc9 = np.polyfit(h_train, s_train, 9)\n\nmse_1 = np.mean((s_test - np.polyval(c1, h_test)) ** 2)\nmse_9 = np.mean((s_test - np.polyval(c9, h_test)) ** 2)\nprint(\"degree 1 test MSE:\", round(mse_1, 1))\nprint(\"degree 9 test MSE:\", round(mse_9, 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>errors_for_degree(degree)</code> that reproduces this table:\n  fit a polynomial of the given degree to the 12 training students and return\n  the pair <code>(train MSE, test MSE)</code> — its error on the students it saw and on\n  the six held out. It must behave consistently for degrees between the rows\n  too:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">degree</th>\n<th align=\"right\">train MSE</th>\n<th align=\"right\">test MSE</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">1</td>\n<td align=\"right\">34.02</td>\n<td align=\"right\">43.31</td>\n</tr>\n<tr>\n<td align=\"right\">3</td>\n<td align=\"right\">20.35</td>\n<td align=\"right\">25.97</td>\n</tr>\n<tr>\n<td align=\"right\">9</td>\n<td align=\"right\">0.29</td>\n<td align=\"right\">167.5</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\ndef errors_for_degree(degree):\n    ...",
+      "testsSource": "def test_errors_for_degree_defined():\n    assert \"errors_for_degree\" in globals(), (\n        \"define a function named errors_for_degree\"\n    )\n\ndef test_returns_a_pair():\n    assert \"errors_for_degree\" in globals(), (\n        \"define a function named errors_for_degree\"\n    )\n    r = errors_for_degree(1)\n    assert r is not None, (\n        \"errors_for_degree must return the pair (train MSE, test MSE) - \"\n        \"add a return statement\"\n    )\n    assert len(r) == 2, (\n        \"errors_for_degree should return two numbers, (train MSE, test MSE); \"\n        \"got \" + repr(len(r)) + \" values\"\n    )\n\ndef test_degree_1():\n    r = errors_for_degree(1)\n    assert r is not None, (\n        \"errors_for_degree must return the pair (train MSE, test MSE) - \"\n        \"add a return statement\"\n    )\n    assert abs(r[0] - 34.02) < 2.0 and abs(r[1] - 43.31) < 2.0, (\n        \"errors_for_degree(1) should fit degree 1 on the training students \"\n        \"and score both sets; got (\" + repr(round(float(r[0]), 2)) + \", \"\n        + repr(round(float(r[1]), 2)) + \")\"\n    )\n\ndef test_degree_3():\n    r = errors_for_degree(3)\n    assert abs(r[0] - 20.35) < 2.0 and abs(r[1] - 25.97) < 2.0, (\n        \"errors_for_degree(3) should fit degree 3 on the training students \"\n        \"and score both sets; got (\" + repr(round(float(r[0]), 2)) + \", \"\n        + repr(round(float(r[1]), 2)) + \")\"\n    )\n\ndef test_degree_9():\n    r = errors_for_degree(9)\n    assert abs(r[0] - 0.29) < 1.0 and abs(r[1] - 167.5) < 3.0, (\n        \"errors_for_degree(9) should fit degree 9 on the training students \"\n        \"and score both sets; got (\" + repr(round(float(r[0]), 2)) + \", \"\n        + repr(round(float(r[1]), 2)) + \")\"\n    )\n\ndef test_between_rows():\n    r = errors_for_degree(2)\n    assert r is not None, (\n        \"errors_for_degree must return the pair (train MSE, test MSE) - \"\n        \"add a return statement\"\n    )\n    assert abs(r[0] - 24.25) < 2.0 and abs(r[1] - 28.41) < 2.0, (\n        \"degrees between the table rows must run the same fit-and-score \"\n        \"procedure, not a lookup of the table; got (\"\n        + repr(round(float(r[0]), 2)) + \", \" + repr(round(float(r[1]), 2)) + \")\"\n    )",
+      "hints": [
+        "One fit per call: `c = np.polyfit(h_train, s_train, degree)`. Then the same MSE formula twice — once per set of students.",
+        "Return the two numbers together: `return train_mse, test_mse`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic students as the example above.\nh_train = np.array([0.5, 1.0, 1.6, 2.4, 3.8, 4.4, 5.6, 6.2, 7.6, 8.2, 9.0, 9.6])\ns_train = np.array([37.7, 45.2, 51.9, 56.5, 65.0, 74.7, 76.8, 66.3,\n                    72.2, 87.5, 88.1, 82.9])\nh_test = np.array([1.3, 3.1, 5.0, 6.9, 8.6, 9.3])\ns_test = np.array([41.0, 63.1, 70.7, 80.1, 72.7, 87.8])\n\ndef errors_for_degree(degree):\n    c = np.polyfit(h_train, s_train, degree)\n    train_mse = np.mean((s_train - np.polyval(c, h_train)) ** 2)\n    test_mse = np.mean((s_test - np.polyval(c, h_test)) ** 2)\n    return train_mse, test_mse"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "Degree 9 scored train MSE 0.3 and test MSE 167.5. What happened, in one sentence?",
+      "answer": "The curve spent its ten knobs bending through the training points' noise - it memorized the twelve students it saw and so misses the six it did not."
+    },
+    {
+      "prompt": "Why can raising the degree only ever improve the training error?",
+      "answer": "A higher-degree fit can always reproduce the lower-degree fit and then use its extra knobs to bend closer to the remaining points - on the data being fitted, more flexibility never scores worse."
+    },
+    {
+      "prompt": "Which number estimates how a model will do on next week's data - training error or test error - and why?",
+      "answer": "Test error: it is measured on rows the fit never saw, so memorization earns no credit there."
+    },
+    {
+      "prompt": "A classmate says: my model passes through every training point exactly, so it is the best one. What is the counter-question?",
+      "answer": "How does it do on points it was not fitted to? Passing through every training point usually means the model absorbed the noise, and its test error will give it away."
+    },
+    {
+      "prompt": "Both train and test error are high. Overfitting or underfitting - and what is the difference?",
+      "answer": "Underfitting: the model has too few knobs to capture even the real shape, so it misses data it saw and data it did not. Overfitting is the opposite corner - training error near zero, test error high."
+    }
+  ],
+  "approachesHtml": "<p>The example judged degree 9 with one split. The same comparison run at every\ndegree from 0 upward draws the most famous picture in machine learning — train\nerror falling monotonically while test error turns back up. With\n<code>errors_for_degree</code> from the spec exercise it is three lines:</p>\n<pre><code class=\"language-python\">for d in range(11):\n    tr, te = errors_for_degree(d)\n    print(d, round(float(tr), 1), round(float(te), 1))\n</code></pre>\n<p>The degree where the test column bottoms out is the honest bend budget for\nthis dataset — every knob past it is buying noise.</p>\n"
+}

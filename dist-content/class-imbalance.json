@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "uuid": "14467418-505b-4526-8f5f-dfa2d8d2edc7",
+    "slug": "class-imbalance",
+    "title": "Class Imbalance",
+    "concepts": [
+      "class-imbalance"
+    ],
+    "prerequisites": [
+      "classification-accuracy"
+    ],
+    "practices": [
+      "numpy-arrays",
+      "classification-accuracy"
+    ],
+    "confusable_with": [],
+    "difficulty": 3,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 18
+  },
+  "explainerHtml": "<p><strong>Class imbalance</strong> is when one outcome is rare: 1 fraud in 20 transactions,\n1 defect in 100 parts. Most real detection problems look like this, and it\nquietly breaks the most natural habit — judging a model by <strong>accuracy</strong>, the\ncount of predictions it got right.</p>\n<p>On the imbalanced data in the example, a &quot;model&quot; that never flags anything is\nright on 95 of 100 transactions. It sounds strong and catches zero fraud.\nWorse, a model <em>trained</em> to minimise its error count discovers the same\ntrick: any cutoff low enough to catch the 5 frauds causes more false alarms\nthan the misses it prevents, so error-minimising learning drifts toward\n&quot;flag nothing&quot;. The example shows the same learner catching 14 of 20 frauds\non balanced data and 0 of 5 on imbalanced data. Nothing about the fraud\nscores changed — only how rare fraud is.</p>\n<p>Two honest responses. First, report per-class counts — how many of the actual\nfrauds were caught, how many false alarms went off — instead of one overall\nnumber. The collapse is invisible in accuracy and obvious in the counts.\nSecond, <strong>class weights</strong>: when totalling errors, count each missed rare case\nas more than one error. Here the weight is 95 legitimate over 5 frauds = 19,\nso one missed fraud costs as much as 19 false alarms. Same data, same\nlearner, and the cutoff comes back down: most of the frauds get caught, at\nthe honest price of more false alarms and a lower overall correct count.</p>\n<p>That price is not a defect. It is the trade the raw error count was silently\nrefusing to make.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic anomaly scores from a card-fraud model, generated\n# for this lesson - not real transactions. Higher score = more suspicious.\n# Balanced world: 20 legitimate, 20 fraud.\nlegit_bal = np.array([3.61, 1.69, 3.68, 3.13, 3.08, 1.77, 1.33, 3.34, 2.72, 3.52,\n                      4.23, 3.21, 1.53, 1.96, 3.61, 3.87, 3.68, 2.85, 1.70, 1.69])\nfraud_bal = np.array([4.00, 3.51, 5.19, 2.29, 4.44, 3.64, 3.74, 3.42, 5.20, 3.31,\n                      5.30, 4.02, 4.44, 4.43, 3.87, 4.15, 3.83, 3.13, 3.95, 3.86])\n# Realistic world, same score distributions: 95 legitimate, 5 fraud (1 in 20).\nlegit_imb = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,\n                      2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,\n                      1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,\n                      2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,\n                      2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,\n                      2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,\n                      1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,\n                      2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,\n                      3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,\n                      1.95, 3.35, 1.21, 3.97, 1.89])\nfraud_imb = np.array([3.86, 2.08, 3.45, 4.07, 2.94])\n\n\ndef learn_cutoff(score, label, weight):\n    # The simplest honest learner: try every candidate cutoff and keep the\n    # one with the cheapest error total. weight = cost of one missed fraud,\n    # measured in false alarms.\n    candidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))\n    costs = []\n    for c in candidates:\n        false_alarms = np.sum((score >= c) & (label == 0))\n        missed = np.sum((score < c) & (label == 1))\n        costs.append(false_alarms + weight * missed)\n    return float(candidates[np.argmin(costs)])\n\n\ndef report(name, score, label, cutoff):\n    flagged = score >= cutoff\n    caught = int(np.sum(flagged & (label == 1)))\n    correct = int(np.sum(flagged.astype(int) == label))\n    print(name, \"-> cutoff\", round(cutoff, 2), \"| caught\", caught, \"of\",\n          int(np.sum(label == 1)), \"frauds |\", correct, \"of\", len(label), \"correct\")\n\n\nscore_bal = np.concatenate([legit_bal, fraud_bal])\nlabel_bal = np.concatenate([np.zeros(20, int), np.ones(20, int)])\nscore_imb = np.concatenate([legit_imb, fraud_imb])\nlabel_imb = np.concatenate([np.zeros(95, int), np.ones(5, int)])\n\nreport(\"balanced  \", score_bal, label_bal, learn_cutoff(score_bal, label_bal, 1.0))\nreport(\"imbalanced\", score_imb, label_imb, learn_cutoff(score_imb, label_imb, 1.0))\n\n# The mitigation, by hand: one missed fraud counts as 95/5 = 19 errors.\nweight = float(np.sum(label_imb == 0) / np.sum(label_imb == 1))\nprint(\"weight: each missed fraud counts as\", round(weight, 1), \"errors\")\nreport(\"weighted  \", score_imb, label_imb, learn_cutoff(score_imb, label_imb, weight))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "weighted   -> cutoff 2.94 | caught 4 of 5 frauds | 67 of 100 correct",
+      "weighted   -> cutoff 6.03 | caught 0 of 5 frauds | 95 of 100 correct",
+      "weighted   -> cutoff 2.94 | caught 5 of 5 frauds | 100 of 100 correct"
+    ],
+    "correctIndex": 0
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>Before trusting any fraud model, price the do-nothing baseline. For this\n  imbalanced dataset, compute <code>correct_when_silent</code> — how many of the 100\n  transactions a model that never flags anything gets right — and\n  <code>frauds_missed</code> — how many frauds that silence lets through.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic labels for 100 card transactions, made for this exercise.\n# label 1 = fraud; the rest are legitimate.\nlabel = np.zeros(100, dtype=int)\nlabel[[12, 37, 58, 74, 91]] = 1\n\n# A silent model predicts 0 for every transaction.\n# correct_when_silent = how many predictions it gets right\n# frauds_missed       = how many frauds it lets through",
+      "testsSource": "def test_correct_when_silent_defined():\n    assert \"correct_when_silent\" in globals(), (\n        \"define a variable named correct_when_silent\"\n    )\n\ndef test_frauds_missed_defined():\n    assert \"frauds_missed\" in globals(), \"define a variable named frauds_missed\"\n\ndef test_correct_when_silent_value():\n    assert int(correct_when_silent) == 95, (\n        \"a silent model is right exactly on the legitimate transactions - \"\n        \"count the labels that equal 0; got \" + repr(int(correct_when_silent))\n    )\n\ndef test_frauds_missed_value():\n    assert int(frauds_missed) == 5, (\n        \"silence misses every fraud - count the labels that equal 1; \"\n        \"got \" + repr(int(frauds_missed))\n    )",
+      "hints": [
+        "Predicting 0 everywhere is right wherever the label is 0 and wrong wherever it is 1 — both counts are sums over the label array.",
+        "`correct_when_silent = int(np.sum(label == 0))` and `frauds_missed = int(np.sum(label == 1))`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic labels for 100 card transactions, made for this exercise.\n# label 1 = fraud; the rest are legitimate.\nlabel = np.zeros(100, dtype=int)\nlabel[[12, 37, 58, 74, 91]] = 1\n\n# A silent model predicts 0 for every transaction.\ncorrect_when_silent = int(np.sum(label == 0))\nfrauds_missed = int(np.sum(label == 1))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: for ten scored transactions with\n  2 frauds among them, compute the class weight, flag at a cutoff of 4.3,\n  total the weighted errors and print the total. Two of the offered lines\n  belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_weight_defined():\n    assert \"weight\" in globals(), (\n        \"arrange the lines so the script computes the class weight first\"\n    )\n\ndef test_weight_value():\n    assert abs(float(weight) - 4.0) < 0.001, (\n        \"weight should be the LEGITIMATE count over the fraud count - 8 over \"\n        \"2 - so it is the rare class whose misses get amplified; \"\n        \"got \" + repr(round(float(weight), 2))\n    )\n\ndef test_cost_value():\n    assert abs(float(cost) - 5.0) < 0.001, (\n        \"cost should be false alarms plus weight times missed frauds - an \"\n        \"unweighted sum ignores the imbalance; got \" + repr(round(float(cost), 2))\n    )",
+      "hints": [
+        "The weight must exist before the cost line uses it, and it is the common class count over the rare class count: 8 legitimate over 2 frauds.",
+        "The cost line charges 1 per false alarm and `weight` per missed fraud: false alarms plus weight times misses."
+      ],
+      "solution": "import numpy as np\nscore = np.array([1.2, 1.8, 2.1, 2.6, 3.0, 3.3, 3.7, 4.1, 4.6, 5.2])\nlabel = np.array([0, 0, 0, 0, 0, 0, 0, 1, 0, 1])\nweight = np.sum(label == 0) / np.sum(label == 1)\nflagged = score >= 4.3\ncost = np.sum(flagged & (label == 0)) + weight * np.sum(~flagged & (label == 1))\nprint(\"weighted cost:\", float(cost))",
+      "parsonsLines": [
+        "import numpy as np",
+        "score = np.array([1.2, 1.8, 2.1, 2.6, 3.0, 3.3, 3.7, 4.1, 4.6, 5.2])",
+        "label = np.array([0, 0, 0, 0, 0, 0, 0, 1, 0, 1])",
+        "weight = np.sum(label == 0) / np.sum(label == 1)",
+        "flagged = score >= 4.3",
+        "cost = np.sum(flagged & (label == 0)) + weight * np.sum(~flagged & (label == 1))",
+        "print(\"weighted cost:\", float(cost))"
+      ],
+      "parsonsDistractors": [
+        "weight = np.sum(label == 1) / np.sum(label == 0)",
+        "cost = np.sum(flagged & (label == 0)) + np.sum(~flagged & (label == 1))"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This learner was given class weights precisely so it would stop ignoring\n  the frauds — yet it still refuses to flag anything. One line is wrong —\n  find it and fix it. When fixed, the learned cutoff comes down and the\n  frauds get caught.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic transactions as the example above: 95 legitimate, 5 frauds.\nlegit = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,\n                  2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,\n                  1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,\n                  2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,\n                  2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,\n                  2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,\n                  1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,\n                  2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,\n                  3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,\n                  1.95, 3.35, 1.21, 3.97, 1.89])\nfraud = np.array([3.86, 2.08, 3.45, 4.07, 2.94])\nscore = np.concatenate([legit, fraud])\nlabel = np.concatenate([np.zeros(95, dtype=int), np.ones(5, dtype=int)])\n\nweight = float(np.sum(label == 0) / np.sum(label == 1))\n\ncandidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))\ncosts = []\nfor c in candidates:\n    false_alarms = np.sum((score >= c) & (label == 0))\n    missed = np.sum((score < c) & (label == 1))\n    costs.append(weight * false_alarms + missed)\n\ncutoff = float(candidates[np.argmin(costs)])\nflagged = score >= cutoff\nprint(\"cutoff:\", round(cutoff, 2),\n      \"| caught\", int(np.sum(flagged & (label == 1))), \"of 5 frauds\")",
+      "testsSource": "def test_weight_unchanged():\n    assert abs(float(weight) - 19.0) < 0.001, (\n        \"keep the weight itself unchanged - 95 legitimate over 5 frauds is \"\n        \"19.0, and the bug is not on that line\"\n    )\n\ndef test_cutoff_comes_down():\n    assert abs(float(cutoff) - 2.94) < 0.001, (\n        \"with the weight multiplying the MISSED FRAUDS, the cheapest cutoff \"\n        \"drops to 2.94 - weighting the false alarms instead pushes the \"\n        \"learner back toward flagging nothing; got \" + repr(round(float(cutoff), 2))\n    )\n\ndef test_frauds_caught():\n    assert int(np.sum((score >= cutoff) & (label == 1))) == 4, (\n        \"at the fixed cutoff the learner catches 4 of the 5 frauds; got \"\n        + repr(int(np.sum((score >= cutoff) & (label == 1))))\n    )",
+      "hints": [
+        "`weight = 19.0` is correct. Read the cost line: which mistake is being multiplied by 19 — a false alarm, or a missed fraud?",
+        "The rare class is the one whose mistakes need amplifying: `costs.append(false_alarms + weight * missed)`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic transactions as the example above: 95 legitimate, 5 frauds.\nlegit = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,\n                  2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,\n                  1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,\n                  2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,\n                  2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,\n                  2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,\n                  1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,\n                  2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,\n                  3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,\n                  1.95, 3.35, 1.21, 3.97, 1.89])\nfraud = np.array([3.86, 2.08, 3.45, 4.07, 2.94])\nscore = np.concatenate([legit, fraud])\nlabel = np.concatenate([np.zeros(95, dtype=int), np.ones(5, dtype=int)])\n\nweight = float(np.sum(label == 0) / np.sum(label == 1))\n\ncandidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))\ncosts = []\nfor c in candidates:\n    false_alarms = np.sum((score >= c) & (label == 0))\n    missed = np.sum((score < c) & (label == 1))\n    costs.append(false_alarms + weight * missed)\n\ncutoff = float(candidates[np.argmin(costs)])\nflagged = score >= cutoff\nprint(\"cutoff:\", round(cutoff, 2),\n      \"| caught\", int(np.sum(flagged & (label == 1))), \"of 5 frauds\")"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>Write a function <code>best_cutoff(weight)</code> that returns the candidate cutoff\n  with the smallest weighted error total — false alarms plus <code>weight</code> times\n  missed frauds, flagging where <code>score &gt;= cutoff</code> — reproducing this table\n  and behaving consistently between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">weight</th>\n<th align=\"right\">best_cutoff(weight)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">1.0</td>\n<td align=\"right\">6.03</td>\n</tr>\n<tr>\n<td align=\"right\">6.0</td>\n<td align=\"right\">3.86</td>\n</tr>\n<tr>\n<td align=\"right\">19.0</td>\n<td align=\"right\">2.94</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic transactions as the example above: 95 legitimate, 5 frauds.\nlegit = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,\n                  2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,\n                  1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,\n                  2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,\n                  2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,\n                  2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,\n                  1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,\n                  2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,\n                  3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,\n                  1.95, 3.35, 1.21, 3.97, 1.89])\nfraud = np.array([3.86, 2.08, 3.45, 4.07, 2.94])\nscore = np.concatenate([legit, fraud])\nlabel = np.concatenate([np.zeros(95, dtype=int), np.ones(5, dtype=int)])\n\ncandidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))\n\ndef best_cutoff(weight):\n    ...",
+      "testsSource": "def test_returns_a_cutoff():\n    assert best_cutoff(1.0) is not None, (\n        \"best_cutoff returned None - add a return statement\"\n    )\n\ndef test_weight_1():\n    assert abs(float(best_cutoff(1.0)) - 6.03) < 0.001, (\n        \"best_cutoff(1.0) should be 6.03 - unweighted, the cheapest move is \"\n        \"to flag nothing at all; got \" + repr(round(float(best_cutoff(1.0)), 2))\n    )\n\ndef test_weight_6():\n    assert abs(float(best_cutoff(6.0)) - 3.86) < 0.001, (\n        \"best_cutoff(6.0) should be 3.86; got \" + repr(round(float(best_cutoff(6.0)), 2))\n    )\n\ndef test_weight_19():\n    assert abs(float(best_cutoff(19.0)) - 2.94) < 0.001, (\n        \"best_cutoff(19.0) should be 2.94; got \" + repr(round(float(best_cutoff(19.0)), 2))\n    )\n\ndef test_between_rows():\n    assert abs(float(best_cutoff(10.0)) - 3.45) < 0.001, (\n        \"weights between the rows must be computed from the data, not looked \"\n        \"up from the table; got \" + repr(round(float(best_cutoff(10.0)), 2))\n    )",
+      "hints": [
+        "For each candidate cutoff, total the damage: false alarms (legitimate at or above the cutoff) plus `weight` times missed frauds (frauds below it). Return the candidate whose total is smallest.",
+        "Build a list of costs in candidate order, then `return float(candidates[np.argmin(costs)])`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic transactions as the example above: 95 legitimate, 5 frauds.\nlegit = np.array([3.04, 1.44, 3.45, 2.80, 1.92, 2.02, 1.14, 2.66, 2.78, 1.25,\n                  2.47, 3.43, 2.99, 0.75, 2.81, 2.97, 2.39, 1.91, 3.38, 2.31,\n                  1.96, 2.31, 1.15, 5.03, 2.07, 1.88, 3.07, 0.86, 3.11, 2.43,\n                  2.01, 3.32, 3.20, 1.91, 3.36, 3.46, 1.89, 2.93, 1.95, 2.91,\n                  2.39, 2.89, 0.62, 2.79, 3.64, 1.99, 4.11, 4.19, 1.96, 3.72,\n                  2.99, 2.66, 2.40, 2.30, 2.50, 3.69, 1.85, 1.59, 4.13, 0.86,\n                  1.98, 1.56, 2.10, 2.78, 2.95, 2.33, 3.04, 3.77, 3.03, 3.08,\n                  2.91, 2.63, 3.21, 2.91, 2.56, 1.97, 4.35, 2.35, 3.69, 2.27,\n                  3.31, 0.65, 2.59, 1.06, 4.15, 2.71, 2.77, 1.98, 1.13, 0.26,\n                  1.95, 3.35, 1.21, 3.97, 1.89])\nfraud = np.array([3.86, 2.08, 3.45, 4.07, 2.94])\nscore = np.concatenate([legit, fraud])\nlabel = np.concatenate([np.zeros(95, dtype=int), np.ones(5, dtype=int)])\n\ncandidates = np.sort(np.concatenate([np.unique(score), [score.max() + 1.0]]))\n\ndef best_cutoff(weight):\n    costs = []\n    for c in candidates:\n        false_alarms = np.sum((score >= c) & (label == 0))\n        missed = np.sum((score < c) & (label == 1))\n        costs.append(false_alarms + weight * missed)\n    return float(candidates[np.argmin(costs)])"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "A colleague reports 'the fraud model is right on 99 of 100 transactions.' What is the first question to ask?",
+      "answer": "How rare is fraud? If only 1 transaction in 100 is fraud, a model that flags nothing scores the same. Ask how many of the actual frauds were caught, and how many false alarms went off."
+    },
+    {
+      "prompt": "Why does a model trained to minimise plain error counts collapse on 1-in-20 data?",
+      "answer": "Catching the rare cases costs more false alarms than the few misses it prevents, so the cheapest strategy is to flag nothing. The learner is doing exactly what it was asked - the asking was wrong."
+    },
+    {
+      "prompt": "How do class weights work, in one sentence?",
+      "answer": "When totalling errors, each missed rare case counts as `weight` errors - with weight set to the common-class count over the rare-class count - so ignoring the rare class stops being cheap."
+    },
+    {
+      "prompt": "What honest price does the weighted model pay?",
+      "answer": "More false alarms, and a lower overall correct count. Weighting does not remove the trade between the two mistakes - it just stops pretending the rare class is not worth any of it."
+    },
+    {
+      "prompt": "Do class weights add information about the frauds?",
+      "answer": "No. Same scores, same overlap between the classes - the weight only moves the operating point along the same trade. If the score distributions truly overlap, every extra catch still costs extra false alarms."
+    }
+  ],
+  "approachesHtml": "<p>Class weights change the error <em>arithmetic</em>. The other common family of\nmitigations changes the <em>data</em>: oversampling duplicates the rare cases (or\nundersampling drops common ones) until the training mix looks balanced. Both\npush the learner the same direction — this page&#39;s weight of 19 and copying\neach fraud 19 times exert the same pressure on the error total — but weights\ndo it without manufacturing rows, which keeps the dataset honest and the\ncount of real frauds visible.</p>\n<p>Whatever the mitigation, the evaluation rule survives all of them: on\nimbalanced data, never let one overall number stand in for the per-class\ncounts. &quot;Caught 4 of 5 frauds, 32 false alarms among 95 legitimate&quot; cannot\ncollapse quietly; &quot;67 of 100 correct&quot; can.</p>\n"
+}

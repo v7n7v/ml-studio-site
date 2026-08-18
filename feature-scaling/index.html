@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Real features rarely share a scale. In the example below, years of experience runs 1 to 15 while salary runs 46,000 to 124,000 dollars." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/feature-scaling/" />
+    <title>Feature Scaling — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Feature Scaling</h1><section class="explainer prose"><p>Real features rarely share a scale. In the example below, years of experience
+runs 1 to 15 while salary runs 46,000 to 124,000 dollars. Any method that
+combines features — a distance between two people, a weighted sum in a linear
+model — is then dominated by salary, not because it matters more but because
+its numbers are bigger.</p>
+<p><strong>Standardizing</strong> puts every feature on the same footing. For each feature,
+subtract its <strong>mean</strong> — the ordinary average, the feature&#39;s centre — then
+divide by its <strong>standard deviation</strong> — the typical distance of entries from
+that average. Each value becomes a <strong>z-score</strong> — plain practice: how many
+typical steps above or below average it sits. A z of 0 is exactly average, +2
+is unusually high, -1 is somewhat low.</p>
+<p>After standardizing, every feature has mean 0 and standard deviation 1, so
+one unit finally means the same thing in every column: one typical step for
+that feature.</p>
+<p>Two things standardizing does not do. It does not change the shape of the
+data — the largest value stays the largest and gaps keep their proportions;
+the axis is only shifted and stretched. And it does not make bad data good —
+a typo of 999 years is still an outlier, just measured in typical steps now.</p>
+<p>The example scales both features, printing means and standard deviations
+before and after, then asks a practical question: where does a salary of
+150,000 sit? Next to raw dollar figures the number is unreadable; in scaled
+units it lands just under three typical steps above average.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated for this lesson — not payroll
+# records. Two features for 12 people: years of experience, and annual
+# salary in dollars.
+years = np.array([1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14, 15])
+salary = np.array([46000, 52000, 57000, 63000, 68000, 74000,
+                   79000, 86000, 94000, 103000, 114000, 124000])
+
+# Before: the two features live on wildly different scales.
+print(&quot;years  mean:&quot;, round(float(np.mean(years)), 1), &quot; std:&quot;, round(float(np.std(years)), 1))
+print(&quot;salary mean:&quot;, round(float(np.mean(salary)), 1), &quot; std:&quot;, round(float(np.std(salary)), 1))
+
+# Standardize each feature: subtract its mean, divide by its standard
+# deviation. Every value becomes &quot;typical steps from average&quot;.
+years_z = (years - np.mean(years)) / np.std(years)
+salary_z = (salary - np.mean(salary)) / np.std(salary)
+
+# After: mean 0 and std 1 for both. (+ 0 folds a floating-point &quot;-0.0&quot;,
+# which rounding can leave behind, into plain 0.0.)
+print(&quot;scaled years  mean:&quot;, round(float(np.mean(years_z)), 1) + 0, &quot; std:&quot;, round(float(np.std(years_z)), 1))
+print(&quot;scaled salary mean:&quot;, round(float(np.mean(salary_z)), 1) + 0, &quot; std:&quot;, round(float(np.std(salary_z)), 1))
+
+# Where does a new 150000-dollar salary sit, in scaled units?
+z = (150000 - np.mean(salary)) / np.std(salary)
+print(&quot;salary 150000 in scaled units:&quot;, round(float(z), 2))</code></pre></section></article></main></div>
+  </body>
+</html>

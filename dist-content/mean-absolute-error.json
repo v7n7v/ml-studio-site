@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "uuid": "84741a45-03d4-4886-85f7-9482d160f18b",
+    "slug": "mean-absolute-error",
+    "title": "Mean Absolute Error",
+    "concepts": [
+      "mean-absolute-error"
+    ],
+    "prerequisites": [
+      "mean-squared-error"
+    ],
+    "practices": [
+      "mean-squared-error"
+    ],
+    "confusable_with": [
+      "mean-squared-error"
+    ],
+    "difficulty": 1,
+    "status": "active",
+    "packages": [
+      "numpy"
+    ],
+    "time_minutes": 13
+  },
+  "explainerHtml": "<p><strong>Mean absolute error (MAE)</strong> answers the same question as MSE — how badly\ndoes the line miss? — with a different temperament.</p>\n<p>The recipe: take each <strong>residual</strong> (one home&#39;s miss: actual price minus\npredicted price), drop its sign with the <strong>absolute value</strong> (the size of the\nmiss, direction ignored — a miss of −28 counts as 28), then take the <strong>mean</strong>\n(add them up, divide by the number of homes).</p>\n<p>Two things change compared with squaring. First, units: MAE stays in the\ntarget&#39;s own units. An MAE of 30 here means the line is off by about thirty\nthousand dollars on a typical home — a sentence you can say to another\nperson. MSE&#39;s squared units cannot be read that way.</p>\n<p>Second, and more important: sensitivity to outliers. Squaring a miss of 300\nturns it into 90,000 — one bad point can swamp the combined contribution of\nevery other home. The absolute value just adds 300 to the pile. So when one\nweird sale enters the data, MSE can jump several-fold while MAE moves\nmodestly. The example below shows exactly that, with numbers.</p>\n<p>The order of operations is the whole trick: average the <em>absolute</em> misses,\nnever the raw ones. The raw residuals of a least-squares line average to zero\nby construction — positives and negatives cancel exactly — so <code>np.abs</code> must\nbe applied before <code>np.mean</code>, not after.</p>\n<p>Choose by purpose: report MAE when you want an honest &quot;typically off by this\nmuch&quot;; watch MSE when large misses are the thing you cannot afford.</p>\n",
+  "example": {
+    "code": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this lesson — the same 14\n# homes as the mean-squared-error page. Sizes in square metres, prices in\n# thousands of dollars.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\n# MAE: drop each miss's sign, then average. Same units as price ($k).\nmae = np.mean(np.abs(residuals))\nmse = np.mean(residuals ** 2)\nprint(\"MAE (clean):\", round(mae, 1))\nprint(\"MSE (clean):\", round(mse, 1))\n\n# One outlier arrives: a 150 m² home sold distressed at 152 $k, far below\n# the line. Score the SAME line again with it included.\nsize2 = np.append(size, 150)\nprice2 = np.append(price, 152.0)\nresiduals2 = price2 - (m * size2 + b)\n\nmae2 = np.mean(np.abs(residuals2))\nmse2 = np.mean(residuals2 ** 2)\n\nshow_plot({\n    \"kind\": \"xy\",\n    \"points\": np.column_stack([size2, price2]).tolist(),\n    \"lines\": [{\"m\": float(m), \"b\": float(b), \"label\": \"fit\"}],\n    \"xlabel\": \"size (m²)\",\n    \"ylabel\": \"price ($k)\",\n})\nprint(\"MAE with the outlier:\", round(mae2, 1))\nprint(\"MSE with the outlier:\", round(mse2, 1))",
+    "packages": [
+      "numpy"
+    ]
+  },
+  "predict": {
+    "prompt": "What will the last line print?",
+    "choices": [
+      "MSE with the outlier: 1454.0",
+      "MSE with the outlier: 7022.6",
+      "MSE with the outlier: 47.7"
+    ],
+    "correctIndex": 1
+  },
+  "practice": [
+    {
+      "rung": "completion",
+      "taskHtml": "<p>The fit and the residuals are ready. Compute the <strong>mean absolute error</strong>\n  of the fit and store it in a variable named <code>mae</code>.</p>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\n# The mean absolute error of the fit: size of each miss, averaged.\n# mae = ...",
+      "testsSource": "def test_mae_defined():\n    assert \"mae\" in globals(), \"define a variable named mae\"\n\ndef test_mae_value():\n    assert abs(float(mae) - 30.3) < 0.2, (\n        \"mae should average the absolute residuals — np.abs first, then \"\n        \"np.mean; got \" + repr(round(float(mae), 2))\n    )",
+      "hints": [
+        "`np.abs(residuals)` turns every miss into its size, sign dropped.",
+        "One line: `np.mean(np.abs(residuals))` — mean of the absolute errors, read right to left."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\n# The mean absolute error of the fit: size of each miss, averaged.\nmae = np.mean(np.abs(residuals))"
+    },
+    {
+      "rung": "parsons",
+      "taskHtml": "<p>Arrange the lines into a working script: fit a line to the five homes,\n  measure its mean absolute error, and print it rounded to one decimal. Two\n  of the offered lines belong in no correct solution.</p>\n",
+      "seed": "",
+      "testsSource": "def test_mae_defined():\n    assert \"mae\" in globals(), \"define a variable named mae\"\n\ndef test_fitted_slope():\n    assert abs(float(m) - 2.594) < 0.01, (\n        \"m should be the slope of price fitted against size; got \"\n        + repr(round(float(m), 3))\n    )\n\ndef test_mae_value():\n    assert abs(float(mae) - 9.1) < 0.2, (\n        \"mae should average the ABSOLUTE misses — no squaring, no raw \"\n        \"signed misses; got \" + repr(round(float(mae), 2))\n    )",
+      "hints": [
+        "The fit must exist before the residuals, and the residuals before `mae`.",
+        "Absolute first, mean second: `np.mean(np.abs(residuals))`. One offered line averages the raw signed misses; the other computes a different metric."
+      ],
+      "solution": "import numpy as np\nsize = np.array([55.0, 90.0, 120.0, 150.0, 185.0])\nprice = np.array([194.0, 307.0, 386.1, 442.9, 540.3])\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\nmae = np.mean(np.abs(residuals))\nprint(\"MAE:\", round(mae, 1))",
+      "parsonsLines": [
+        "import numpy as np",
+        "size = np.array([55.0, 90.0, 120.0, 150.0, 185.0])",
+        "price = np.array([194.0, 307.0, 386.1, 442.9, 540.3])",
+        "m, b = np.polyfit(size, price, 1)",
+        "residuals = price - (m * size + b)",
+        "mae = np.mean(np.abs(residuals))",
+        "print(\"MAE:\", round(mae, 1))"
+      ],
+      "parsonsDistractors": [
+        "mae = np.mean(residuals)",
+        "mae = np.sqrt(np.mean(residuals ** 2))"
+      ]
+    },
+    {
+      "rung": "bug",
+      "taskHtml": "<p>This script should print the fit&#39;s mean absolute error, but one line is\n  wrong — find it and fix it. The bug raises no error; it prints a number\n  that could not possibly be the typical miss of a real fit.</p>\n",
+      "seed": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([52.0, 71.0, 90.0, 108.0, 125.0,\n                 141.0, 158.0, 173.0, 189.0, 204.0])\nprice = np.array([203.9, 244.1, 285.4, 286.5, 380.4,\n                  371.1, 470.4, 501.4, 544.8, 581.5])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\nmae = np.abs(np.mean(residuals))\nprint(\"MAE:\", round(mae, 1))",
+      "testsSource": "def test_fit_unchanged():\n    assert abs(float(m) - 2.559) < 0.01 and abs(float(b) - 51.5) < 0.5, (\n        \"keep the fit itself unchanged — the bug is not in np.polyfit\"\n    )\n\ndef test_residuals_unchanged():\n    assert abs(float(np.sum(np.abs(residuals))) - 165.1) < 0.5, (\n        \"keep residuals as price minus predicted — the bug is not on that line\"\n    )\n\ndef test_mae_order_of_operations():\n    assert abs(float(mae) - 16.5) < 0.2, (\n        \"mae should drop each miss's sign BEFORE averaging — np.abs belongs \"\n        \"inside np.mean; got \" + repr(round(float(mae), 1))\n    )",
+      "hints": [
+        "It printed 0.0 for a line that visibly misses every point. The raw residuals of a least-squares fit always average to zero — the signs cancel.",
+        "Swap the order: `np.mean(np.abs(residuals))`, not `np.abs(np.mean(residuals))`."
+      ],
+      "solution": "import numpy as np\n\n# Synthetic-but-realistic data, generated for this exercise.\nsize = np.array([52.0, 71.0, 90.0, 108.0, 125.0,\n                 141.0, 158.0, 173.0, 189.0, 204.0])\nprice = np.array([203.9, 244.1, 285.4, 286.5, 380.4,\n                  371.1, 470.4, 501.4, 544.8, 581.5])\n\nm, b = np.polyfit(size, price, 1)\nresiduals = price - (m * size + b)\n\nmae = np.mean(np.abs(residuals))\nprint(\"MAE:\", round(mae, 1))"
+    },
+    {
+      "rung": "spec",
+      "taskHtml": "<p>One lazy model quotes the SAME price for every home, whatever its size.\n  These are the example&#39;s 14 homes. Write a function <code>mae_of_guess(guess)</code>\n  that returns the mean absolute error of quoting <code>guess</code> (in thousands of\n  dollars) for all of them, reproducing this table — and staying consistent\n  for guesses between the rows:</p>\n<table>\n<thead>\n<tr>\n<th align=\"right\">guess</th>\n<th align=\"right\">mae_of_guess(guess)</th>\n</tr>\n</thead>\n<tbody><tr>\n<td align=\"right\">250.0</td>\n<td align=\"right\">155.0</td>\n</tr>\n<tr>\n<td align=\"right\">350.0</td>\n<td align=\"right\">113.4</td>\n</tr>\n<tr>\n<td align=\"right\">450.0</td>\n<td align=\"right\">110.8</td>\n</tr>\n</tbody></table>\n",
+      "seed": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\ndef mae_of_guess(guess):\n    ...",
+      "testsSource": "def test_returns_a_value():\n    assert mae_of_guess(250.0) is not None, (\n        \"mae_of_guess should return the MAE — add a return statement\"\n    )\n\ndef test_row_1():\n    assert abs(float(mae_of_guess(250.0)) - 155.0) < 0.5, (\n        \"mae_of_guess(250.0) should be close to 155.0; got \"\n        + repr(round(float(mae_of_guess(250.0)), 1))\n    )\n\ndef test_row_2():\n    assert abs(float(mae_of_guess(350.0)) - 113.4) < 0.5, (\n        \"mae_of_guess(350.0) should be close to 113.4; got \"\n        + repr(round(float(mae_of_guess(350.0)), 1))\n    )\n\ndef test_row_3():\n    assert abs(float(mae_of_guess(450.0)) - 110.8) < 0.5, (\n        \"mae_of_guess(450.0) should be close to 110.8; got \"\n        + repr(round(float(mae_of_guess(450.0)), 1))\n    )\n\ndef test_between_rows():\n    assert abs(float(mae_of_guess(300.0)) - 130.5) < 0.5, (\n        \"guesses between the rows must follow the same recipe — absolute \"\n        \"misses, averaged; got \" + repr(round(float(mae_of_guess(300.0)), 1))\n    )",
+      "hints": [
+        "Every home's miss against a constant quote is `price - guess`; the sizes are not needed at all.",
+        "Return `np.mean(np.abs(price - guess))`."
+      ],
+      "solution": "import numpy as np\n\n# Same synthetic homes as the example above.\nsize = np.array([ 50,  61,  70,  76,  78, 109, 144,\n                 147, 150, 153, 164, 165, 190, 201])\nprice = np.array([180.7, 271.1, 246.7, 320.1, 172.4, 356.2, 396.5,\n                  415.4, 459.9, 459.8, 453.0, 523.0, 568.0, 546.2])\n\ndef mae_of_guess(guess):\n    return np.mean(np.abs(price - guess))"
+    }
+  ],
+  "drills": [
+    {
+      "prompt": "What is the exact recipe for MAE, in words?",
+      "answer": "For each point take the absolute value of its residual — the size of its miss, direction ignored — then average those sizes."
+    },
+    {
+      "prompt": "The example's clean-data MAE is about 30. Say that as a sentence about homes.",
+      "answer": "On a typical home, the line's price is off by about thirty thousand dollars, in one direction or the other."
+    },
+    {
+      "prompt": "Why is np.abs(np.mean(residuals)) wrong, and what does it print for a least-squares fit?",
+      "answer": "It averages first, letting positive and negative misses cancel — and for a least-squares line the raw residuals average to exactly zero, so it prints 0.0 no matter how bad the fit is."
+    },
+    {
+      "prompt": "One extreme sale enters the dataset. Which reacts more, MAE or MSE, and why?",
+      "answer": "MSE — squaring makes the one huge miss dominate the total. In the example, MSE went from about 1454 to about 7023 while MAE went from about 30 to about 48."
+    },
+    {
+      "prompt": "When would you quote MAE rather than MSE?",
+      "answer": "When you need a readable 'typically off by this much' in the target's own units — reports, sanity checks, anything a non-specialist will read. MSE is for comparing fits when big misses must be punished hardest."
+    }
+  ],
+  "approachesHtml": "<p>If even MAE moves more than you would like when outliers appear, there is a\nstill-tougher cousin: the <strong>median</strong> absolute error — sort the absolute\nmisses, take the middle one.</p>\n<pre><code class=\"language-python\">print(&quot;median |miss|, clean:  &quot;, round(np.median(np.abs(residuals)), 1))\nprint(&quot;median |miss|, outlier:&quot;, round(np.median(np.abs(residuals2)), 1))\n</code></pre>\n<p>For the example&#39;s data this prints 23.8 and then 24.9 — the median barely\nnotices the distressed sale that nearly quintupled MSE, because one wild value\ncannot move the middle of a sorted list. The price of that toughness is\nbluntness: the median ignores <em>how</em> wrong the extreme misses are, which is\nsometimes exactly the information you need.</p>\n"
+}

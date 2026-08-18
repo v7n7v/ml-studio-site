@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Classification accuracy is the most natural scoreboard there is: of all the predictions made, count how many matched the truth." />
+    <link rel="canonical" href="https://v7n7v.github.io/ml-studio-site/classification-accuracy/" />
+    <title>Classification Accuracy — ML Studio</title>
+    <style>html { background: #050c14; }</style>
+    <script type="module" crossorigin src="/ml-studio-site/assets/index-CbSCreKV.js"></script>
+    <link rel="stylesheet" crossorigin href="/ml-studio-site/assets/index-DpPJrYUs.css">
+  </head>
+  <body>
+    <div id="app"><main class="mls-page"><article><h1 class="page-title">Classification Accuracy</h1><section class="explainer prose"><p><strong>Classification accuracy</strong> is the most natural scoreboard there is: of all the
+predictions made, count how many matched the truth. This page reports it the
+way this whole site does — as a count, 19 of 20 — and computing it is one
+comparison and one sum.</p>
+<p>Simple, and routinely misleading. The trap is <strong>class imbalance</strong>: one label
+hugely outnumbering the other, which is the normal state of interesting
+problems — fraud, rare diseases, defective parts. In the example, 1 transaction
+in 20 is fraud. A &quot;classifier&quot; that never flags anything cannot catch fraud
+even in principle, yet it is right about all 19 normal transactions — the
+very same overall count as the rule that actually catches the fraud.
+Accuracy cannot tell those two apart, because it pays the same for being right
+about the routine majority as for being right about the case the classifier
+exists to find.</p>
+<p>So treat any accuracy count as a number needing two follow-up questions.
+First: what would the <strong>majority baseline</strong> score — the zero-effort classifier
+that always predicts the most common label? That is the floor. A high count
+stops sounding impressive the moment &quot;never flag&quot; matches it. Second: how
+does the model do on each class separately — of the actual frauds, how many were
+caught; of the raised flags, how many were real? One overall count hides both
+answers by construction; the next pages (precision and recall) split it open.</p>
+<p>Accuracy is not wrong. On balanced classes it is a fine first look. It just
+answers a narrower question than it seems to: &quot;how often did we agree with the
+labels&quot;, not &quot;did we find what mattered&quot;.</p>
+</section><section class="prose"><h2>Example</h2><pre><code>import numpy as np
+
+# Synthetic-but-realistic data, generated offline - not real card activity.
+# 20 card transactions in dollars; exactly one (the $1450) is fraud.
+amount = np.array([12.5, 18.0, 25.4, 33.0, 41.8, 47.2, 58.0, 66.3,
+                   74.8, 89.0, 120.5, 145.0, 210.0, 260.4, 320.0,
+                   410.9, 520.0, 640.0, 980.0, 1450.0])
+is_fraud = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                     0, 0, 0, 0, 0, 0, 0, 0, 0, 1])
+
+# A rule tuned on last month's data: flag anything over $900.
+flagged = (amount &gt; 900).astype(int)
+n_rule = int((flagged == is_fraud).sum())
+print(f&quot;flag-over-900 rule: {n_rule} of 20 correct&quot;)
+print(f&quot;frauds the rule catches: {int(flagged[is_fraud == 1].sum())} of 1&quot;)
+
+# A &quot;classifier&quot; that just never flags anything.
+never = np.zeros(20, dtype=int)
+n_never = int((never == is_fraud).sum())
+print(f&quot;never-flag-anything: {n_never} of 20 correct&quot;)</code></pre></section></article></main></div>
+  </body>
+</html>
